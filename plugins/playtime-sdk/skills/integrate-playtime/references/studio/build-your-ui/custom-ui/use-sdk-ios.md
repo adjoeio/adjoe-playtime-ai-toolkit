@@ -2,16 +2,27 @@
 
 This guide covers the SDK operations for an Advanced Custom UI integration: initialize Playtime, fetch
 campaigns, track impressions, and open new or installed campaigns. To turn the returned models
-into UI, continue with [Build the Components](build-components-ios.md).
+into UI, continue with [Build the Components](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/build-components-ios/).
 
-> **Danger: Premium Feature**
+> **Tip**
+>
+> Using an AI coding agent?
+>
+> Agent Skills for new integrations are available in the
+> [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
+
+> **Danger**
+>
+> Premium Feature
 >
 > Playtime Studio is a premium feature available by agreement with your adjoe Account Manager.
 > Contact your AM to enable Studio and obtain your iOS SDK hash.
 
 ## Initialize the SDK
 
-> **Info: Initialization behavior**
+> **Info**
+>
+> Initialization behavior
 >
 > Initialize Playtime as early as possible in the app lifecycle: preferably from
 > `Application.onCreate` on Android, during app launch on iOS, or during React Native app startup.
@@ -25,7 +36,7 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```swift
 import PlaytimeSDK
@@ -89,8 +100,8 @@ try await PlaytimeStudio.updateTosConsent(action: .withdraw)
 
 ## Get Campaigns and Offer Details
 
-Choose one retrieval path. Build campaign cards from [SDK Models](../sdk-models.md) and the
-[Visual Guide](visual-guide.md). Preserve the returned order and unmodified campaign objects. Set up
+Choose one retrieval path. Build campaign cards from [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) and the
+[Visual Guide](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/visual-guide/). Preserve the returned order and unmodified campaign objects. Set up
 impression tracking immediately after retrieval so every rendered placement and custom details
 screen reports the correct event.
 
@@ -123,10 +134,10 @@ let campaigns = response.campaigns
 | `placement`     | `StudioPlacement`  | No       | `nil`     | Where campaigns are displayed. Use a predefined value or `.custom("value")`.                                         |
 | `category`      | `AppCategory`      | No       | `.gaming` | If omitted, the SDK uses the gaming category. Specify `.nonGaming` or `.both` to request another category selection. |
 | `displayFormat` | `DisplayFormat`    | No       | `nil`     | How campaigns are visually presented through your custom UI. Use a predefined value or `.custom("value")`.           |
-| `promotionTag`  | `String`           | No       | `nil`     | Tag for user-level promotions. See [User Level Promos](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/resources/user-level-promos).                           |
+| `promotionTag`  | `String`           | No       | `nil`     | Tag for user-level promotions. See [User Level Promos](https://test-docs.adjoe.zone/rewarded-solutions/sdks/resources/user-level-promos/).       |
 | `metadata`      | `PlaytimeMetadata` | No       | `nil`     | Two optional free-form strings, `metadata1` and `metadata2`, that the SDK sends to adjoe with the campaign request.  |
 
-See [StudioPlacement, DisplayFormat, and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/api-reference#option-values) for every predefined value and custom-value syntax. `PlaytimeMetadata` contains optional `metadata1` and `metadata2` strings returned in S2S payouts.
+See [StudioPlacement, DisplayFormat, and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference/#option-values) for every predefined value and custom-value syntax. `PlaytimeMetadata` contains optional `metadata1` and `metadata2` strings returned in S2S payouts.
 
 ### Offer API campaigns with SDK details
 
@@ -156,11 +167,10 @@ let enrichedOffers = response.campaigns.compactMap { campaign in
         EnrichedOffer(token: offer.token, appID: offer.appID, campaign: campaign)
     }
 }
-
 ```
 
 Keep each Offer API token and app ID associated with its enriched campaign model. See the
-[Offer API](../offer-api.md) for the backend response and ranking flow.
+[Offer API](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/offer-api/) for the backend response and ranking flow.
 
 ## Track Default and Engaged Impressions
 
@@ -189,8 +199,8 @@ try await PlaytimeStudio.executeCampaignImpression(
 )
 ```
 
-Build cards and details from [SDK Models](../sdk-models.md) and the
-[iOS component recipes](build-components-ios.md). Do not construct campaign objects yourself.
+Build cards and details from [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) and the
+[iOS component recipes](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/build-components-ios/). Do not construct campaign objects yourself.
 
 ## Open a Campaign in the Store
 
@@ -199,7 +209,9 @@ Call `openInStore` only after recording a qualifying view: `.default` through
 token and app ID for an Offer API campaign. An `.engaged` impression does not satisfy this
 prerequisite, and `openInStore` can fail without the qualifying view.
 
-> **Warning: Record a view before openInStore**
+> **Warning**
+>
+> Record a view before openInStore
 >
 > Require full card visibility before enabling the store action. Opening your custom details screen does not replace this requirement.
 
@@ -224,7 +236,7 @@ let response = try await PlaytimeStudio.getInstalledCampaigns(
 let installedCampaigns = response.campaigns
 ```
 
-Use [SDK Models](../sdk-models.md) to render installation status, completion, collected rewards,
+Use [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) to render installation status, completion, collected rewards,
 expiration, and milestone progress. Refresh after returning from the store and whenever the view
 regains focus.
 
@@ -282,19 +294,27 @@ do {
 | `.vpnDetected` | Campaigns are unavailable while a VPN is detected    |
 | `.geoMismatch` | The user's location does not match the target region |
 
-## Teardown (Optional)
-
-Call teardown when the user logs out or Playtime is no longer needed.
-
-```swift
-try await Playtime.teardown()
-```
-
-After teardown, `initPlaytime` must complete again before any other SDK method is used.
-
 ## Set Up Server-to-Server Payouts
 
-Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts) so your backend can receive payout callbacks and distribute rewards to users.
+Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts/) so your backend can receive payout callbacks and distribute rewards to users.
 
-See [Best Practices](../../best-practices.md) for campaign refreshing, performance,
+## Health-check event at app start (Optional)
+
+At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+even if you have not initialized it yet. It is used to monitor the technical performance
+of the SDK. It is sent at most once per device per day on app start. It contains no
+personal data from the device and does not create a Playtime user entity on the backend.
+**If you do not want this event to be sent before initialization**, add the following to
+your app's `Info.plist`:
+
+Info.plist
+
+```xml
+<key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+<true/>
+```
+
+Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.
+
+See [Best Practices](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/best-practices/) for campaign refreshing, performance,
 and viewport tracking guidance.

@@ -5,7 +5,7 @@
 - Call `initPlaytime` as early as possible in your app's lifecycle (e.g., `Application.onCreate` on Android, app launch on iOS). The SDK does not initialize implicitly, and initialization must complete successfully before any other SDK method is called.
 - Use a **stable, persistent `userId`** for correct reward attribution. If your app has accounts, use the backend user ID. For anonymous users, generate a UUID once and persist it locally. Never use PII (email, phone).
 - Ensure `sdkHash` matches your adjoe Dashboard configuration exactly — a mismatch prevents initialization.
-- The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each can change from `null` to its first non-null value. After that, the same value is harmless, but the field cannot change to `null` or a different value. Teardown and re-initialization do not replace recorded backend values.
+- The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each can change from `null` to its first non-null value. After that, the same value is harmless, but the field cannot change to `null` or a different value. Re-initialization does not replace recorded backend values.
 - Keep all string parameters (userId, placement, UA params, extension sub-IDs) URL-safe. Avoid `&`, `=`, `?`, `#`, or spaces.
 
 ## Performance
@@ -92,10 +92,3 @@ When a user taps "Play Now" and the SDK opens the store:
 - Use `PlaytimeException.isRetryable` to decide whether to retry a failed call.
 - **Retryable errors** (network timeouts, transient server issues) — retry with exponential backoff.
 - **Non-retryable errors** (configuration issues, invalid parameters) — log the error and investigate. Do not retry in a loop.
-
-## Teardown
-
-- Call `teardown()` when the user logs out or when Playtime is no longer needed.
-- After teardown, you **must** call `initPlaytime` again before using any SDK method.
-- Use this to switch users: `teardown()` → `initPlaytime` with the new user's ID to ensure rewards are attributed to the correct account.
-- Teardown does not clear UA values already recorded by the backend.

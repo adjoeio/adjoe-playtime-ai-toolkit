@@ -3,16 +3,25 @@
 This guide covers the SDK operations for an Advanced Custom UI integration: initialize
 Playtime, fetch campaigns, track impressions, and open new or installed campaigns. The Unity
 v5 methods use `onSuccess` and `onError` callbacks; handle both. To turn the returned models
-into UI, continue with [Build the Components](build-components-unity.md).
+into UI, continue with [Build the Components](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/build-components-unity/).
 
-> **Danger: Premium Feature**
+> **Tip**
+>
+> Using an AI coding agent?
+>
+> Agent Skills for new integrations are available in the
+> [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
+
+> **Danger**
+>
+> Premium Feature
 >
 > Playtime Studio is a premium feature available by agreement with your adjoe Account Manager.
 > Contact your AM to enable Studio and obtain separate Android and iOS SDK hashes.
 
 ## Initialize the SDK
 
-Complete [Unity setup](../../../getting-started-unity.md), then initialize with the SDK hash
+Complete [Unity setup](https://test-docs.adjoe.zone/rewarded-solutions/sdks/getting-started-unity/), then initialize with the SDK hash
 for the current platform. Never use the Android hash in an iOS build or the iOS hash in an
 Android build. Wait for the success callback before calling any other SDK or Studio method.
 
@@ -108,8 +117,8 @@ Users without usage access can still receive other eligible campaign and reward 
 
 ## Get Campaigns and Offer Details
 
-Build campaign cards from [SDK Models](../sdk-models.md) and the
-[Visual Guide](visual-guide.md). Preserve the returned order and pass unmodified campaign
+Build campaign cards from [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) and the
+[Visual Guide](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/visual-guide/). Preserve the returned order and pass unmodified campaign
 objects to later SDK calls.
 
 ### SDK Campaigns
@@ -157,7 +166,7 @@ PlaytimeStudio.GetOfferDetails(
     error => Debug.Log(error.Message));
 ```
 
-See [Offer API](../offer-api.md) for the server-side request and token flow.
+See [Offer API](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/offer-api/) for the server-side request and token flow.
 
 ### CampaignOptions
 
@@ -170,9 +179,9 @@ Build `CampaignOptions` with the fluent setters. All fields are optional.
 | `SetDisplayFormat` | `DisplayFormat`   | unset                | How campaigns are visually presented through your custom UI. Use a predefined value or `DisplayFormat.Custom`.           |
 | `SetPromotionTag`  | `string`          | unset                | Tag used to filter campaigns by promotion.                                                                               |
 
-See [StudioPlacement, DisplayFormat, and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/api-reference#option-values) for every predefined value. Any other value passed through `Custom` is treated as custom.
+See [StudioPlacement, DisplayFormat, and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference/#option-values) for every predefined value. Any other value passed through `Custom` is treated as custom.
 
-Build cards and details screens from [SDK Models](../sdk-models.md). Preserve unmodified
+Build cards and details screens from [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/). Preserve unmodified
 campaign objects from the current response for later SDK actions; do not construct them
 yourself.
 
@@ -216,7 +225,9 @@ PlaytimeStudio.ExecuteCampaignImpression(
 
 After the qualifying default view, open the selected campaign in its native store.
 
-> **Warning: Record a view before OpenInStore**
+> **Warning**
+>
+> Record a view before OpenInStore
 >
 > Before calling `OpenInStore`, record `ExecuteCampaignImpression` with `DEFAULT` for a campaign
 > selected by the SDK or `ExecuteOfferImpression` for a campaign selected by the Offer API.
@@ -246,7 +257,7 @@ PlaytimeStudio.GetInstalledCampaigns(
     error => Debug.Log(error.Message));
 ```
 
-Use [SDK Models](../sdk-models.md) to render installation status, reward completion, totals,
+Use [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) to render installation status, reward completion, totals,
 expiration, sequential and bonus actions, repeatable progress, and platform-specific reward
 types.
 
@@ -317,7 +328,9 @@ Array.IndexOf(status.Details.CampaignsState, PlaytimeCampaignsState.VPN_DETECTED
 The available values are `READY`, `BLOCKED`, `VPN_DETECTED`, `GEO_MISMATCH`, and
 `NOT_INITIALIZED`.
 
-> **Note: Test users**
+> **Note**
+>
+> Test users
 >
 > Test users can still get campaigns from `GetCampaigns()` while `CampaignsAvailable` is `false`, for example in a blocked or mismatched country. This happens only for test users. For real users, `CampaignsAvailable` is reliable.
 
@@ -356,25 +369,36 @@ void OnError(PlaytimeException error)
 }
 ```
 
-## Teardown (Optional)
-
-```csharp
-Playtime.Teardown(
-    () => Debug.Log("Teardown complete."),
-    error => Debug.Log(error.Message));
-```
-
-Use `teardown()` to deinitialize the SDK and release all internal resources. Call this when the user logs out or when Playtime is no longer needed in the current session.
-
-> **Warning**
->
-> After calling `teardown()`, you must call `initPlaytime` again before using any other SDK method.
-> Teardown does not replace UA values already recorded by the backend.
-
-On Android, campaign operations resolve current campaign objects through an internal cache
-keyed by `campaignUUID`. Do not construct campaign objects manually or reuse stale objects
-after teardown; initialize again and fetch fresh campaigns.
-
 ## Set Up Server-to-Server Payouts
 
-Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts) so your backend can receive payout callbacks and distribute rewards to users.
+Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts/) so your backend can receive payout callbacks and distribute rewards to users.
+
+## Health-check event at app start (Optional)
+
+At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+even if you have not initialized it yet. It is used to monitor the technical performance
+of the SDK. It is sent at most once per device per day on app start. It contains no
+personal data from the device and does not create a Playtime user entity on the backend.
+**If you do not want this event to be sent before initialization**, add the following to
+your `AndroidManifest.xml` and `Info.plist`:
+
+Android, inside `<application>` in `Assets/Plugins/Android/AndroidManifest.xml`:
+
+AndroidManifest.xml
+
+```xml
+<meta-data
+    android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+    android:value="true" />
+```
+
+iOS, in the `Info.plist` of the generated Xcode project (for example from a `PostProcessBuild` script):
+
+Info.plist
+
+```xml
+<key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+<true/>
+```
+
+Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.

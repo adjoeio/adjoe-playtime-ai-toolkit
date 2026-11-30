@@ -20,7 +20,7 @@ This guide walks you through adding the Playtime SDK to your iOS project.
 
 1. In Xcode: File → Add Package Dependencies
 2. Enter the repository URL: `https://github.com/adjoeio/adjoe-monetize-spm`
-3. Select version 5.0.0
+3. Select version 5.1.3
 
 **CocoaPods**
 
@@ -33,7 +33,7 @@ platform :ios, '14.0'
 
 target 'MyApp' do
   use_frameworks!
-  pod 'PlaytimeSDK', '5.0.0'
+  pod 'PlaytimeSDK', '5.1.3'
 end
 ```
 

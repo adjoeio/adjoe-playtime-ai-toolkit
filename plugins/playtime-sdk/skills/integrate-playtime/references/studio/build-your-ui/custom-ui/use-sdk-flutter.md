@@ -3,20 +3,31 @@
 This guide covers the SDK operations for an Advanced Custom UI integration: initialize
 Playtime, fetch campaigns, track impressions, and open new or installed campaigns. The v5
 methods return `Future`s; await each operation and handle errors. To turn the returned
-models into UI, continue with [Build the Components](build-components-flutter.md).
+models into UI, continue with [Build the Components](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/build-components-flutter/).
 
-> **Danger: Premium Feature**
+> **Tip**
+>
+> Using an AI coding agent?
+>
+> Agent Skills for new integrations are available in the
+> [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
+
+> **Danger**
+>
+> Premium Feature
 >
 > Playtime Studio is a premium feature available by agreement with your adjoe Account Manager.
 > Contact your AM to enable Studio and obtain separate Android and iOS SDK hashes.
 
 ## Initialize the SDK
 
-Complete [Flutter setup](../../../getting-started-flutter.md), then initialize with the SDK
+Complete [Flutter setup](https://test-docs.adjoe.zone/rewarded-solutions/sdks/getting-started-flutter/), then initialize with the SDK
 hash for the current platform. Never use the Android hash in an iOS build or the iOS hash in
 an Android build.
 
-> **Info: Initialization behavior**
+> **Info**
+>
+> Initialization behavior
 >
 > Initialize Playtime as early as possible in the app lifecycle: preferably from
 > `Application.onCreate` on Android, during app launch on iOS, or during React Native app startup.
@@ -30,7 +41,7 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```dart
 import 'package:adjoe/sdk.dart';
@@ -106,7 +117,7 @@ Users without usage access can still receive other eligible campaign and reward 
 
 ## Get Campaigns and Offer Details
 
-Build campaign cards from [SDK Models](../sdk-models.md) and the [Visual Guide](visual-guide.md).
+Build campaign cards from [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) and the [Visual Guide](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/visual-guide/).
 Preserve the returned order and pass unmodified campaign objects to later SDK calls.
 
 ### SDK Campaigns
@@ -144,7 +155,7 @@ final response = await PlaytimeStudio.getOfferDetails(
 final campaigns = response.campaigns;
 ```
 
-See [Offer API](../offer-api.md) for the server-side request and token flow.
+See [Offer API](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/offer-api/) for the server-side request and token flow.
 
 ### CampaignOptions
 
@@ -156,9 +167,9 @@ See [Offer API](../offer-api.md) for the server-side request and token flow.
 | `promotionTag`  | `String?`           | No       | `null`               | Tag used to filter campaigns by promotion.                                                                              |
 | `metadata`      | `PlaytimeMetadata?` | No       | `null`               | Request metadata returned in S2S payouts. Contains optional `metadata1` and `metadata2` strings.                        |
 
-See [StudioPlacement, DisplayFormat, and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/api-reference#option-values) for every predefined value. Any other placement or display-format value passed through `custom` is treated as custom.
+See [StudioPlacement, DisplayFormat, and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference/#option-values) for every predefined value. Any other placement or display-format value passed through `custom` is treated as custom.
 
-Build cards and details screens from [SDK Models](../sdk-models.md). Preserve unmodified
+Build cards and details screens from [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/). Preserve unmodified
 campaign objects from the current response for later SDK actions; do not construct them
 yourself.
 
@@ -190,7 +201,9 @@ await PlaytimeStudio.executeCampaignImpression(campaign, PlaytimeImpressionType.
 
 After the qualifying default view, open the selected campaign in its native store.
 
-> **Warning: Record a view before openInStore**
+> **Warning**
+>
+> Record a view before openInStore
 >
 > Before calling `openInStore`, record `executeCampaignImpression` with `DEFAULT` for a
 > campaign selected by the SDK or `executeOfferImpression` for a campaign selected by the Offer
@@ -216,7 +229,7 @@ final response = await PlaytimeStudio.getInstalledCampaigns(
 final installedCampaigns = response.campaigns;
 ```
 
-Use [SDK Models](../sdk-models.md) to render installation status, reward completion, totals,
+Use [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) to render installation status, reward completion, totals,
 expiration, sequential and bonus actions, repeatable progress, and platform-specific reward
 types.
 
@@ -278,7 +291,9 @@ status.details.campaignsState.contains(PlaytimeCampaignsState.VPN_DETECTED);
 The available values are `READY`, `BLOCKED`, `VPN_DETECTED`, `GEO_MISMATCH`, and
 `NOT_INITIALIZED`.
 
-> **Note: Test users**
+> **Note**
+>
+> Test users
 >
 > Test users can still get campaigns from `getCampaigns()` while `campaignsAvailable` is `false`, for example in a blocked or mismatched country. This happens only for test users. For real users, `campaignsAvailable` is reliable.
 
@@ -330,23 +345,36 @@ try {
 }
 ```
 
-## Teardown (Optional)
-
-```dart
-await Playtime.teardown();
-```
-
-Use `teardown()` to deinitialize the SDK and release all internal resources. Call this when the user logs out or when Playtime is no longer needed in the current session.
-
-> **Warning**
->
-> After calling `teardown()`, you must call `initPlaytime` again before using any other SDK method.
-> Teardown does not replace UA values already recorded by the backend.
-
-On Android, campaign operations resolve current campaign objects through an internal cache
-keyed by `campaignUUID`. Do not construct campaign objects manually or reuse stale objects
-after teardown; initialize again and fetch fresh campaigns.
-
 ## Set Up Server-to-Server Payouts
 
-Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts) so your backend can receive payout callbacks and distribute rewards to users.
+Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts/) so your backend can receive payout callbacks and distribute rewards to users.
+
+## Health-check event at app start (Optional)
+
+At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+even if you have not initialized it yet. It is used to monitor the technical performance
+of the SDK. It is sent at most once per device per day on app start. It contains no
+personal data from the device and does not create a Playtime user entity on the backend.
+**If you do not want this event to be sent before initialization**, add the following to
+your `AndroidManifest.xml` and `Info.plist`:
+
+Android, inside `<application>` in `android/app/src/main/AndroidManifest.xml`:
+
+AndroidManifest.xml
+
+```xml
+<meta-data
+    android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+    android:value="true" />
+```
+
+iOS, in `ios/Runner/Info.plist`:
+
+Info.plist
+
+```xml
+<key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+<true/>
+```
+
+Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.

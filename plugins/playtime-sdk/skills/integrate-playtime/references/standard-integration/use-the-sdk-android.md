@@ -2,6 +2,13 @@
 
 This guide covers the complete Catalog integration flow for displaying the Playtime catalog in your app.
 
+> **Tip**
+>
+> Using an AI coding agent?
+>
+> Agent Skills for new integrations are available in the
+> [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
+
 ## Initialize the SDK
 
 Verify the SDK is installed correctly:
@@ -12,7 +19,9 @@ import io.adjoe.sdk.Playtime
 
 If the import resolves without errors, proceed with initialization.
 
-> **Info: Initialization behavior**
+> **Info**
+>
+> Initialization behavior
 >
 > Initialize Playtime as early as possible in the app lifecycle: preferably from
 > `Application.onCreate` on Android, during app launch on iOS, or during React Native app startup.
@@ -26,14 +35,13 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```kotlin
 import io.adjoe.sdk.Playtime
 import io.adjoe.sdk.InitOptions
 import io.adjoe.sdk.PlaytimeInitListener
 import io.adjoe.sdk.PlaytimeException
-import io.adjoe.sdk.PlaytimeTeardownListener
 
 val options = InitOptions(
     sdkHash = "YOUR_SDK_HASH",
@@ -95,15 +103,17 @@ Check `campaignsAvailable` before showing the catalog. If campaigns are unavaila
 
 **Campaign States:**
 
-| State             | Description                                                    |
-| ----------------- | -------------------------------------------------------------- |
-| `READY`           | Campaigns are available and can be shown                       |
-| `BLOCKED`         | User is blocked from seeing campaigns                          |
-| `VPN_DETECTED`    | A VPN was detected; campaigns are unavailable                  |
-| `GEO_MISMATCH`    | User's location doesn't match the app's target region          |
-| `NOT_INITIALIZED` | The SDK has not completed initialization or has been torn down |
+| State             | Description                                           |
+| ----------------- | ----------------------------------------------------- |
+| `READY`           | Campaigns are available and can be shown              |
+| `BLOCKED`         | User is blocked from seeing campaigns                 |
+| `VPN_DETECTED`    | A VPN was detected; campaigns are unavailable         |
+| `GEO_MISMATCH`    | User's location doesn't match the app's target region |
+| `NOT_INITIALIZED` | The SDK has not completed initialization              |
 
-> **Note: Test users**
+> **Note**
+>
+> Test users
 >
 > Test users can still get campaigns from `getCampaigns()` while `campaignsAvailable` is `false`, for example in a blocked or mismatched country. This happens only for test users. For real users, `campaignsAvailable` is reliable.
 
@@ -138,7 +148,9 @@ Playtime.executeImpressionEvent(
 
 `showCatalog` displays the adjoe offerwall UI. It accepts optional `CatalogOptions` for placement and category filtering.
 
-> **Info: userId Required**
+> **Info**
+>
+> userId Required
 >
 > `userId` must be set in `InitOptions` before calling `showCatalog`. If you initialize at app start without a userId (e.g., before login), you must call `initPlaytime` again with the userId once it's available.
 
@@ -163,14 +175,14 @@ Playtime.showCatalog(activity, catalogOptions, object : PlaytimeCatalogLaunchLis
 
 ### CatalogOptions Parameters
 
-| Parameter      | Type               | Required | Default              | Description                                                                                                                                      |
-| -------------- | ------------------ | -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `placement`    | `CatalogPlacement` | No       | `null`               | Where the catalog is triggered from. See [API Reference](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference#catalogplacement) for predefined values, or use `.Custom("value")`. |
-| `category`     | `AppCategory`      | No       | `AppCategory.GAMING` | If omitted, the SDK uses the gaming category. Specify `NON_GAMING` or `BOTH` to request another category selection.                              |
-| `promotionTag` | `String`           | No       | `null`               | Tag for user-level promotions. See [User Level Promos](https://test-docs.adjoe.zone/rewarded-solutions/sdks/resources/user-level-promos).                                                       |
-| `metadata`     | `PlaytimeMetadata` | No       | `null`               | Request metadata returned in S2S payouts. Contains optional `metadata1` and `metadata2` strings.                                                 |
+| Parameter      | Type               | Required | Default              | Description                                                                                                                                                          |
+| -------------- | ------------------ | -------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `placement`    | `CatalogPlacement` | No       | `null`               | Where the catalog is triggered from. See [API Reference](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference/#catalogplacement) for predefined values, or use `.Custom("value")`. |
+| `category`     | `AppCategory`      | No       | `AppCategory.GAMING` | If omitted, the SDK uses the gaming category. Specify `NON_GAMING` or `BOTH` to request another category selection.                                                  |
+| `promotionTag` | `String`           | No       | `null`               | Tag for user-level promotions. See [User Level Promos](https://test-docs.adjoe.zone/rewarded-solutions/sdks/resources/user-level-promos/).                                                       |
+| `metadata`     | `PlaytimeMetadata` | No       | `null`               | Request metadata returned in S2S payouts. Contains optional `metadata1` and `metadata2` strings.                                                                     |
 
-See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference#option-values) for every predefined value and custom-value syntax.
+See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference/#option-values) for every predefined value and custom-value syntax.
 
 ## Handle Errors
 
@@ -214,37 +226,24 @@ All SDK methods can produce a `PlaytimeException` with these structured fields:
 | `SDK_CONFIG` / `.sdkConfig`           | Invalid SDK configuration (e.g., missing sdkHash) | No        |
 | `UNKNOWN` / `.unknown`                | Unexpected error                                  | No        |
 
-> **Note: Wrong or unknown SDK hash**
+> **Note**
+>
+> Wrong or unknown SDK hash
 >
 > A wrong SDK hash is reported as `API`, not `SDK_CONFIG`, whenever it reaches the server:
 >
-> - **Android** sends any hash to the server. An unknown hash fails with code `PlaytimeServerException.FORBIDDEN` (HTTP 403).
-> - **iOS** first checks that the hash is a valid MD5 hash. If it is not, `initPlaytime` fails right away with `.sdkConfig` and code `InitializationRequestError.invalidSDKHash`, without a network request. A well-formed but unknown hash fails with `.api` and code `NetworkError.failed` (HTTP 403).
-
-## Teardown (Optional)
-
-```kotlin
-Playtime.teardown(object : PlaytimeTeardownListener {
-    override fun onSuccess() {
-        // The SDK is deinitialized.
-    }
-
-    override fun onError(error: PlaytimeException) {
-        // Handle teardown failure.
-    }
-})
-```
-
-Use `teardown()` to deinitialize the SDK and release all internal resources. Call this when the user logs out or when Playtime is no longer needed in the current session.
-
-> **Warning**
+> *
 >
-> After calling `teardown()`, you must call `initPlaytime` again before using any other SDK method.
-> Teardown does not replace UA values already recorded by the backend.
+>   **Android** sends any hash to the server. An unknown hash fails with code `PlaytimeServerException.FORBIDDEN` (HTTP 403).
+> *
+>
+>   **iOS** first checks that the hash is a valid MD5 hash. If it is not, `initPlaytime` fails right away with `.sdkConfig` and code `InitializationRequestError.invalidSDKHash`, without a network request. A well-formed but unknown hash fails with `.api` and code `NetworkError.failed` (HTTP 403).
+>
+>
 
 ## Set Up Server-to-Server Payouts
 
-Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts) so your backend can receive payout callbacks and distribute rewards to users.
+Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts/) so your backend can receive payout callbacks and distribute rewards to users.
 
 ## Complete Example
 
@@ -296,25 +295,45 @@ Playtime.initPlaytime(options, object : PlaytimeInitListener {
         // Handle initialization error
     }
 })
-
-// 5. Teardown (e.g., on logout)
-Playtime.teardown(object : PlaytimeTeardownListener {
-    override fun onSuccess() { }
-    override fun onError(error: PlaytimeException) { }
-})
 ```
 
 ## API Reference
 
 Full method signatures and type documentation:
 
-- [Android SDK Reference](https://playtime-api-reference.adjoe.io/monetize/android/5.0.0/basic/index.html)
+*
+
+  [Android SDK Reference](https://playtime-api-reference.adjoe.io/monetize/android/5.1.3/basic/index.html)
 
 ## Verification Checklist
 
-1. Wait for initialization before calling another SDK method.
-2. Confirm status reports that campaigns are available.
-3. Record the placement impression whenever the entry point becomes visible.
-4. Open the catalog only after the local impression succeeds.
-5. Handle structured errors and retry only retryable failures.
-6. Test initialization, status, impression recording, catalog presentation, and teardown on a physical device.
+1.
+
+   Wait for initialization before calling another SDK method.
+2.
+
+   Confirm status reports that campaigns are available.
+3.
+
+   Record the placement impression whenever the entry point becomes visible.
+4.
+
+   Open the catalog only after the local impression succeeds.
+5.
+
+   Handle structured errors and retry only retryable failures.
+6.
+
+   Test initialization, status, impression recording, and catalog presentation on a physical device.
+
+## Health-check event at app start (Optional)
+
+At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers, even if you have not initialized it yet. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day on app start. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent before initialization**, add the following inside `<application>` in your `AndroidManifest.xml`:
+
+AndroidManifest.xml
+
+```xml
+<meta-data
+    android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+    android:value="true" />
+```

@@ -59,6 +59,12 @@ End user's IP address used to return offers applicable to that IP.
 
 Example: `8.8.8.8`
 
+device_id — string — optional
+
+The user's device ID (GAID on Android, IDFA on iOS) in UUID format. Send it when the same user ID can have more than one adjoe profile, for example after a reinstall or on a new device. adjoe then returns offers for the profile on this device. If several profiles match, the most recently updated one is used. If device_id is missing, invalid or matches no profile, the most recently updated profile for the user is used. The request is never rejected because of this parameter.
+
+Example: `38400000-8cf0-11bd-b23e-10b96e40000d`
+
 ## Header parameters
 
 Adjoe-SDKHash — string — required
@@ -158,6 +164,12 @@ API key for authentication
 > > IsRecommended — boolean — optional
 > >
 > > Indicates which offers would appear for users if they were to open the catalog/offerwall.
+> >
+> > IsReattributed — boolean — optional
+> >
+> > Set to true when the offer is shown to a returning user of the app, who can earn rewards for it again. Omitted for all other offers. Informational only; no action is required.
+> >
+> > Example: `true`
 > >
 > > PlacementPosition — integer — optional
 > >

@@ -8,19 +8,19 @@ initialization.
 
 ## 1. Dependency Changes
 
-Update the Git dependency in `pubspec.yaml` to version 5.0.0:
+Update the Git dependency in `pubspec.yaml` to version 5.x.x:
 
 ```yaml
 dependencies:
   adjoe:
     git:
       url: https://github.com/adjoeio/adjoe-flutter-sdk
-      ref: v5.0.0
+      ref: v5.x.x
 ```
 
 Fetch the package and update the native dependencies as described in
 [Get Started](https://test-docs.adjoe.zone/rewarded-solutions/sdks/getting-started-flutter/). Confirm that Android resolves
-`io.adjoe:adjoe-sdk-android:5.0.0` and iOS resolves `PlaytimeSDK` 5.0.0. Run
+`io.adjoe:adjoe-sdk-android:5.x.x` and iOS resolves `PlaytimeSDK` 5.x.x. Run
 `flutter clean`, then rebuild both native apps; a Dart hot reload does not install the new
 native code.
 
@@ -60,9 +60,31 @@ await Playtime.initPlaytime(InitOptions(
 ));
 ```
 
-At app start, v5 waits five seconds and then sends a lightweight session-start event for
-reporting. The event contains no personal user data and identifies only an anonymous
-user. It does not initialize or create a Playtime user.
+> **Info**
+>
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+> even if you have not initialized it yet. It is used to monitor the technical performance
+> of the SDK. It is sent at most once per device per day on app start. It contains no
+> personal data from the device and does not create a Playtime user entity on the backend.
+> **If you do not want this event to be sent before initialization**, add the following to
+> your `AndroidManifest.xml` and `Info.plist`:
+>
+> Android, inside `<application>` in `android/app/src/main/AndroidManifest.xml`:
+>
+> ```xml title="AndroidManifest.xml"
+> <meta-data
+>     android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+>     android:value="true" />
+> ```
+>
+> iOS, in `ios/Runner/Info.plist`:
+>
+> ```xml title="Info.plist"
+> <key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+> <true/>
+> ```
+>
+> Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.
 
 `country` is an optional ISO 3166-1 alpha-2 code used to map a user to their reward
 currency. Set it only when your integration supports multiple currencies, and set it only
@@ -130,7 +152,7 @@ options. Placement belongs to the catalog options.
 
 Each UA field transitions independently from null to its first non-null value. Once the
 backend records a non-null value for a field, it cannot be cleared or changed. Later
-`initPlaytime` calls, including calls after `teardown`, do not replace it.
+`initPlaytime` calls do not replace it.
 
 `uaCampaignName` replaces the v4 `uaSubPublisherEncrypted` value; the v4
 `uaSubPublisherCleartext` has no v5 replacement.
@@ -225,7 +247,7 @@ fields should be configured.
 
 The three UA fields are stored independently. Each can change from null to its first non-null
 value, but cannot subsequently be cleared or replaced. Country can also be set only once per
-user. Teardown does not reset these backend values.
+user. These backend values cannot be reset.
 
 Use the complete tables below as the source of truth rather than copying only the fields shown in
 the minimal migration examples.
@@ -272,19 +294,19 @@ See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-sol
 
 ## Migration Checklist
 
-1. Update the `adjoe` Git dependency to `v5.0.0` and change the import to `package:adjoe/sdk.dart`.
+1. Update the `adjoe` Git dependency to `v5.x.x` and change the import to `package:adjoe/sdk.dart`.
 2. Replace `Playtime.setPlaytimeOptions(PlaytimeOptions)` with `Playtime.initPlaytime(InitOptions)`.
 3. Wait for `initPlaytime` to complete before calling other SDK methods.
-4. Account for the anonymous session-start event sent five seconds after app start.
+4. Account for the health-check event sent at app start, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`.
 5. Call `executeImpressionEvent` every time the catalog entry point becomes visible.
 6. Move UA fields to `InitOptions` and placement to `CatalogOptions`; `PlaytimeParams` is removed.
-7. Set each UA field with its intended first non-null value; later initialization or teardown cannot replace it.
+7. Set each UA field with its intended first non-null value; later initialization cannot replace it.
 8. Use the v5 placement getters and provide the catalog category.
 9. Replace individual status getters with `await Playtime.getStatus()`.
 10. Catch `PlatformException` and retry only retryable failures.
-11. Confirm Android SDK 5.0.0 resolution and `PlaytimeSDK` 5.0.0 pod resolution.
+11. Confirm Android SDK 5.x.x resolution and `PlaytimeSDK` 5.x.x pod resolution.
 12. Confirm iOS App Attest uses the `production` environment for Debug and Release builds.
-13. Rebuild new Android and iOS binaries, then test initialization, `getStatus()`, the catalog, and `teardown()`.
+13. Rebuild new Android and iOS binaries, then test initialization, `getStatus()`, and the catalog.
 
 ---
 

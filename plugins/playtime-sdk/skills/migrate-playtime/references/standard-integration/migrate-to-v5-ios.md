@@ -13,7 +13,7 @@ The CocoaPod has been renamed. Update your `Podfile`:
 pod 'PlaytimeMonetize'
 
 # v5
-pod 'PlaytimeSDK', '5.0.0'
+pod 'PlaytimeSDK', '5.x.x'
 ```
 
 Then run `pod install` to pull the new dependency.
@@ -43,7 +43,16 @@ try await Playtime.initPlaytime(
 )
 ```
 
-At app start, v5 waits five seconds and then sends a lightweight session-start event for reporting. The event contains no personal user data and identifies only an anonymous user. It does not initialize or create a Playtime user.
+> **Info**
+>
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers, even if you have not initialized it yet. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day on app start. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent before initialization**, add the following to your app's `Info.plist`:
+>
+> ```xml title="Info.plist"
+> <key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+> <true/>
+> ```
+>
+> Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.
 
 `country` is an optional ISO 3166-1 alpha-2 code used to map a user to their reward currency. Set it only when your integration supports multiple currencies, and set it only once per user because the backend does not accept replacements. The SDK trims and uppercases the value. Invalid non-empty values cause initialization to fail with an `.sdkConfig` error.
 
@@ -85,7 +94,7 @@ try await Playtime.showCatalog(
 
 `PlaytimeParams` is removed entirely. All UA parameters (`uaNetwork`, `uaChannel`, `uaCampaignName`) are now set in `InitOptions`. Placement is now type-safe (`CatalogPlacement`) and lives in `CatalogOptions`.
 
-Each UA field transitions independently from `null` to its first non-null value. Once the backend records a non-null value for a field, it cannot be cleared or changed. Later `initPlaytime` calls, including calls after `teardown`, do not replace it.
+Each UA field transitions independently from `null` to its first non-null value. Once the backend records a non-null value for a field, it cannot be cleared or changed. Later `initPlaytime` calls do not replace it.
 
 ---
 
@@ -226,7 +235,7 @@ fields should be configured.
 
 The three UA fields are stored independently. Each can change from null to its first non-null
 value, but cannot subsequently be cleared or replaced. Country can also be set only once per
-user. Teardown does not reset these backend values.
+user. These backend values cannot be reset.
 
 Use the complete tables below as the source of truth rather than copying only the fields shown in
 the minimal migration examples.
@@ -273,11 +282,11 @@ See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-sol
 
 ## Migration Checklist
 
-1. Update pod from `PlaytimeMonetize` to `PlaytimeSDK` version `5.0.0`
+1. Update pod from `PlaytimeMonetize` to `PlaytimeSDK` version `5.x.x`
 2. Replace `setPlaytimeOptions(options:)` with `initPlaytime(options: InitOptions(...))`
 3. Wait for `initPlaytime` to complete before calling other SDK methods
-4. Account for the anonymous session-start event sent five seconds after app start
-5. Set each UA field with its intended first non-null value; later initialization or teardown cannot replace it
+4. Account for the health-check event sent at app start, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`
+5. Set each UA field with its intended first non-null value; later initialization cannot replace it
 6. Call `executeImpressionEvent` every time the catalog entry point becomes visible
 7. Replace `showCatalog(options:)` with `showCatalog(catalogOptions: CatalogOptions(...))`
 8. If you disabled SDK warm-up in v4, remove `isAutoInitEnabled` and `adjoe-playtime.plist`

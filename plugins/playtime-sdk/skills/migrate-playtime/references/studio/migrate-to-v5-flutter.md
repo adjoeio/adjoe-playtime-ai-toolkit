@@ -16,9 +16,9 @@ calling any other SDK or Studio method.
 
 ### 1. Update the dependency
 
-Point the `adjoe` package at the 5.0.0 release as described in
+Point the `adjoe` package at the 5.x.x release as described in
 [Get Started](https://test-docs.adjoe.zone/rewarded-solutions/sdks/getting-started-flutter/), then run `flutter pub get`. The package wraps
-`io.adjoe:adjoe-sdk-android:5.0.0` on Android and `PlaytimeSDK` 5.0.0 on iOS. Run
+`io.adjoe:adjoe-sdk-android:5.x.x` on Android and `PlaytimeSDK` 5.x.x on iOS. Run
 `pod install` in `ios/` and rebuild both native targets after the upgrade.
 
 The entry points are the ready-to-use `Playtime` and `PlaytimeStudio` instances from the
@@ -60,9 +60,31 @@ final options = InitOptions(
 await Playtime.initPlaytime(options);
 ```
 
-At app start, v5 waits five seconds and then sends a lightweight session-start event for
-reporting. The event contains no personal user data and identifies only an anonymous user.
-It does not initialize or create a Playtime user.
+> **Info**
+>
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+> even if you have not initialized it yet. It is used to monitor the technical performance
+> of the SDK. It is sent at most once per device per day on app start. It contains no
+> personal data from the device and does not create a Playtime user entity on the backend.
+> **If you do not want this event to be sent before initialization**, add the following to
+> your `AndroidManifest.xml` and `Info.plist`:
+>
+> Android, inside `<application>` in `android/app/src/main/AndroidManifest.xml`:
+>
+> ```xml title="AndroidManifest.xml"
+> <meta-data
+>     android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+>     android:value="true" />
+> ```
+>
+> iOS, in `ios/Runner/Info.plist`:
+>
+> ```xml title="Info.plist"
+> <key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+> <true/>
+> ```
+>
+> Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.
 
 ### 3. Split initialization options from campaign options
 
@@ -159,6 +181,14 @@ await PlaytimeStudio.updateTosConsent(TosConsentAction.ACCEPT);
 await PlaytimeStudio.updateTosConsent(TosConsentAction.WITHDRAW);
 ```
 
+> **Info**
+>
+> **Note:**
+> Users who have already accepted the ToS and loaded campaigns in v4 do not need to accept the ToS again after migrating to v5.
+> The recommended flow is to first check the user's consent status using Playtime.getStatus().isTosAccepted before calling updateToSConsent.
+>
+> This ensures existing users are not prompted to accept the ToS again unnecessarily.
+
 ### 7. Update error handling
 
 Rejected native calls surface as a Dart `PlatformException`. Catch it with
@@ -219,13 +249,13 @@ Technical Account Manager (TAM) and ask them to enable the configuration for you
 
 ## Migration checklist
 
-1. Point the `adjoe` package at 5.0.0 and run `flutter pub get` and `pod install`.
+1. Point the `adjoe` package at 5.x.x and run `flutter pub get` and `pod install`.
 2. Replace `setPlaytimeOptions` with `initPlaytime`.
 3. Await the `initPlaytime` result before calling other SDK or Studio methods.
-4. Account for the anonymous session-start event sent five seconds after app start.
+4. Account for the health-check event sent at app start, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`.
 5. Contact your TAM if you want reward notifications enabled on Android.
 6. Split `PlaytimeOptions` into `InitOptions`, `CampaignOptions`, and `InstalledCampaignOptions`.
-7. Set each UA field with its intended first non-null value; later initialization or teardown cannot replace it.
+7. Set each UA field with its intended first non-null value; later initialization cannot replace it.
 8. Rename engagement methods to campaign or offer impression methods.
 9. For custom UI, change the view threshold from 50% to 100% card visibility, and send the required `PlaytimeImpressionType.DEFAULT` campaign impression or token-based offer impression before `openInStore`.
 10. Rename `showAppDetails` and `showInstalledApps` to their campaign equivalents.
@@ -272,7 +302,7 @@ fields should be configured.
 
 The three UA fields are stored independently. Each can change from null to its first non-null
 value, but cannot subsequently be cleared or replaced. Country can also be set only once per
-user. Teardown does not reset these backend values.
+user. These backend values cannot be reset.
 
 Use the complete tables below as the source of truth rather than copying only the fields shown in
 the minimal migration examples.

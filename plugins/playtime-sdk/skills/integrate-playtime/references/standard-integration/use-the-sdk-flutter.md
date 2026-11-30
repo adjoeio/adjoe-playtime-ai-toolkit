@@ -3,8 +3,15 @@
 This guide covers the Standard Flutter integration flow for displaying the Playtime
 catalog. The v5 methods return `Future`s, so call them with `await` and handle errors.
 
+> **Tip**
+>
+> Using an AI coding agent?
+>
+> Agent Skills for new integrations are available in the
+> [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
+
 Import the SDK entry point and the option and value types from the package. The
-declarations shipped with the `adjoe` package at `v5.0.0` are the source of truth.
+declarations shipped with the `adjoe` package at `v5.1.3` are the source of truth.
 
 ```dart
 import 'package:adjoe/sdk.dart';
@@ -15,7 +22,9 @@ import 'package:adjoe/sdk.dart';
 Initialize the SDK early so it can fetch campaign data. Select the SDK hash for the
 current native platform; never reuse a hash from another application or platform.
 
-> **Info: Initialization behavior**
+> **Info**
+>
+> Initialization behavior
 >
 > Initialize Playtime as early as possible in the app lifecycle: preferably from
 > `Application.onCreate` on Android, during app launch on iOS, or during React Native app startup.
@@ -29,7 +38,7 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```dart
 import 'dart:io' show Platform;
@@ -144,7 +153,9 @@ status.details.campaignsState.contains(PlaytimeCampaignsState.VPN_DETECTED);
 The available values are `READY`, `BLOCKED`, `VPN_DETECTED`, `GEO_MISMATCH`, and
 `NOT_INITIALIZED`.
 
-> **Note: Test users**
+> **Note**
+>
+> Test users
 >
 > Test users can still get campaigns from `getCampaigns()` while `campaignsAvailable` is `false`, for example in a blocked or mismatched country. This happens only for test users. For real users, `campaignsAvailable` is reliable.
 
@@ -192,7 +203,7 @@ duplicate presentations.
 | `promotionTag` | `String?`           | No       | `null`               | Tag used to filter campaigns by promotion.                                                                                                                                                     |
 | `metadata`     | `PlaytimeMetadata?` | No       | `null`               | Request metadata returned in S2S payouts. Contains optional `metadata1` and `metadata2` strings.                                                                                               |
 
-See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference#option-values) for every predefined value. Any value passed through `custom` is treated as custom.
+See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference/#option-values) for every predefined value. Any value passed through `custom` is treated as custom.
 
 ## Handle Errors
 
@@ -245,43 +256,80 @@ try {
 }
 ```
 
-## Teardown (Optional)
-
-Release SDK state when the current user signs out or when you need to reset the
-integration:
-
-```dart
-await Playtime.teardown();
-```
-
-Use `teardown()` to deinitialize the SDK and release all internal resources. Call this when the user logs out or when Playtime is no longer needed in the current session.
-
-> **Warning**
->
-> After calling `teardown()`, you must call `initPlaytime` again before using any other SDK method.
-> Teardown does not replace UA values already recorded by the backend.
-
 ## Set Up Server-to-Server Payouts
 
-Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts) so your backend can receive payout callbacks and distribute rewards to users.
+Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts/) so your backend can receive payout callbacks and distribute rewards to users.
 
 ## API Reference
 
-See the [Playtime API Reference](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference) for option values and platform API links.
+See the [Playtime API Reference](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference/) for option values and platform API links.
 
 ## Verification Checklist
 
-1. Use the Android and iOS SDK hashes only in their corresponding native builds.
-2. Await `initPlaytime` before calling another SDK method.
-3. Initialize again with `userId` if it was unavailable at app startup.
-4. Confirm `getStatus` reports `isInitialized` and the intended user ID.
-5. Use `details.campaignsAvailable` as the primary availability signal.
-6. Inspect `details.campaignsState` when campaigns are unavailable.
-7. Record an impression every time the catalog entry point becomes visible.
-8. Await the local impression before opening the catalog.
-9. Pass only presentation fields in the catalog options.
-10. Prevent duplicate catalog presentations while a launch is in progress.
-11. Handle every `PlatformException` and retry only retryable failures.
-12. Call `teardown` on logout and initialize again before the next use.
-13. Test initialization, status, impression refresh, catalog presentation, errors, and
-    teardown on physical Android and iOS devices.
+1.
+
+   Use the Android and iOS SDK hashes only in their corresponding native builds.
+2.
+
+   Await `initPlaytime` before calling another SDK method.
+3.
+
+   Initialize again with `userId` if it was unavailable at app startup.
+4.
+
+   Confirm `getStatus` reports `isInitialized` and the intended user ID.
+5.
+
+   Use `details.campaignsAvailable` as the primary availability signal.
+6.
+
+   Inspect `details.campaignsState` when campaigns are unavailable.
+7.
+
+   Record an impression every time the catalog entry point becomes visible.
+8.
+
+   Await the local impression before opening the catalog.
+9.
+
+   Pass only presentation fields in the catalog options.
+10.
+
+    Prevent duplicate catalog presentations while a launch is in progress.
+11.
+
+    Handle every `PlatformException` and retry only retryable failures.
+12.
+
+    Test initialization, status, impression refresh, catalog presentation, and errors on
+    physical Android and iOS devices.
+
+## Health-check event at app start (Optional)
+
+At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+even if you have not initialized it yet. It is used to monitor the technical performance
+of the SDK. It is sent at most once per device per day on app start. It contains no
+personal data from the device and does not create a Playtime user entity on the backend.
+**If you do not want this event to be sent before initialization**, add the following to
+your `AndroidManifest.xml` and `Info.plist`:
+
+Android, inside `<application>` in `android/app/src/main/AndroidManifest.xml`:
+
+AndroidManifest.xml
+
+```xml
+<meta-data
+    android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+    android:value="true" />
+```
+
+iOS, in `ios/Runner/Info.plist`:
+
+Info.plist
+
+```xml
+<key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+<true/>
+```
+
+Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.

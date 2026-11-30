@@ -4,11 +4,9 @@ Drop-In UI is the fastest way to add a Playtime Studio placement without buildin
 campaign interface yourself. The Shelf loads and renders campaigns, handles standard
 campaign actions, records view and click analytics, and reports its lifecycle state.
 
-## Complete Android Setup
-
-Complete the [Android Get Started guide](../getting-started-android.md) with SDK version
-`5.0.0`, then verify that Playtime initializes successfully. Drop-In UI requires a
-`FragmentActivity`, such as `AppCompatActivity`, and uses the `io.adjoe.sdk.dropui` package.
+Install the SDK with the [Android Get Started guide](../getting-started-android.md) before you start.
+Drop-In UI requires a `FragmentActivity`, such as `AppCompatActivity`, and uses the
+`io.adjoe.sdk.dropui` package.
 
 ## Enable Drop-In UI
 
@@ -221,8 +219,7 @@ inspect its `reason` and `retryable` fields before offering a retry.
 
 Call `release()` on the main thread from the lifecycle owner's final cleanup, such as
 `ViewModel.onCleared()`. It cancels in-flight work and clears references. Do not call another
-controller method after releasing it, and release all Drop-In UI controllers before calling
-`Playtime.teardown(...)`.
+controller method after releasing it.
 
 ```kotlin
 override fun onCleared() {
@@ -266,5 +263,5 @@ fetch, or parse a local configuration file.
 
 ## API Reference
 
-See the [Android Studio SDK reference](https://playtime-api-reference.adjoe.io/monetize/android/5.0.0/studio/index.html)
+See the [Android Studio SDK reference](https://playtime-api-reference.adjoe.io/monetize/android/5.1.3/studio/index.html)
 for all experimental Drop-In UI types and method signatures.

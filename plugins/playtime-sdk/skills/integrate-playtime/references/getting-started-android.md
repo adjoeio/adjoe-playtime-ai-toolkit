@@ -35,7 +35,7 @@ Add the SDK dependency to your module's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("io.adjoe:adjoe-sdk-android:5.0.0")
+    implementation("io.adjoe:adjoe-sdk-android:5.1.3")
 }
 ```
 

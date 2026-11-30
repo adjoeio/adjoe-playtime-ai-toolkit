@@ -29,7 +29,7 @@ pod 'PlaytimeSDK', '~> 5.0.0'
 
 **Swift Package Manager:** remove the v4 Playtime package product, then in Xcode select
 **File > Add Package Dependencies**. Enter
-`https://github.com/adjoeio/adjoe-monetize-spm`, select version `5.0.0`, and add the v5
+`https://github.com/adjoeio/adjoe-monetize-spm`, select version `5.x.x`, and add the v5
 package product to your app target.
 
 ### 2. Replace implicit initialization
@@ -54,9 +54,21 @@ try await Playtime.initPlaytime(
 )
 ```
 
-At app start, v5 waits five seconds and then sends a lightweight session-start event for
-reporting. The event contains no personal user data, identifies only an anonymous user,
-and does not initialize or create a Playtime user.
+> **Info**
+>
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+> even if you have not initialized it yet. It is used to monitor the technical performance
+> of the SDK. It is sent at most once per device per day on app start. It contains no
+> personal data from the device and does not create a Playtime user entity on the backend.
+> **If you do not want this event to be sent before initialization**, add the following to
+> your app's `Info.plist`:
+>
+> ```xml title="Info.plist"
+> <key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+> <true/>
+> ```
+>
+> Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.
 
 `country` is an optional ISO 3166-1 alpha-2 code used to map a user to their reward
 currency. Set it only when your integration supports multiple currencies, and set it only
@@ -176,6 +188,14 @@ try await PlaytimeStudio.updateTosConsent(action: .accept)
 try await PlaytimeStudio.updateTosConsent(action: .withdraw)
 ```
 
+> **Info**
+>
+> **Note:**
+> Users who have already accepted the ToS and loaded campaigns in v4 do not need to accept the ToS again after migrating to v5.
+> The recommended flow is to first check the user's consent status using Playtime.getStatus().isTosAccepted before calling updateToSConsent.
+>
+> This ensures existing users are not prompted to accept the ToS again unnecessarily.
+
 ### 7. Update error handling
 
 All errors are now `PlaytimeException` with structured fields: `code`, `errorType`,
@@ -218,7 +238,7 @@ try await PlaytimeStudio.openInStore(campaign: campaign, useInlineInstall: true)
 
 ## Migration checklist
 
-1. Replace the CocoaPod or SPM v4 dependency with the v5 package at version `5.0.0`.
+1. Replace the CocoaPod or SPM v4 dependency with the v5 package at version `5.x.x`.
 2. Replace `setPlaytimeOptions` with `initPlaytime` and wait for completion.
 3. Split v4 `PlaytimeOptions` and `PlaytimeParams` values between `InitOptions`, `CampaignOptions`, and `InstalledCampaignOptions`.
 4. Remove the ignored v4 auto-init plist configuration if present.
@@ -263,7 +283,7 @@ fields should be configured.
 
 The three UA fields are stored independently. Each can change from null to its first non-null
 value, but cannot subsequently be cleared or replaced. Country can also be set only once per
-user. Teardown does not reset these backend values.
+user. These backend values cannot be reset.
 
 Use the complete tables below as the source of truth rather than copying only the fields shown in
 the minimal migration examples.

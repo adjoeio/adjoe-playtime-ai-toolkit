@@ -6,10 +6,10 @@ Follow this guide to migrate a React Native Catalog integration from v4.5.2 to v
 
 ## 1. Dependency Changes
 
-Update the React Native package from v4.5.2 to v5.0.0:
+Update the React Native package from v4.5.2 to v5.x.x:
 
 ```bash
-npm install --save https://github.com/adjoeio/adjoe-react-native-sdk#v5.0.0
+npm install --save https://github.com/adjoeio/adjoe-react-native-sdk#v5.x.x
 ```
 
 React Native autolinking configures the native modules. After changing the package, install the iOS pods:
@@ -20,7 +20,7 @@ npx pod-install
 
 Update the explicit Android and iOS native dependencies as described in
 [Get Started](https://test-docs.adjoe.zone/rewarded-solutions/sdks/getting-started-react-native/). Confirm that Android resolves
-`io.adjoe:adjoe-sdk-android:5.0.0` and iOS resolves `PlaytimeSDK` 5.0.0. Clean and
+`io.adjoe:adjoe-sdk-android:5.x.x` and iOS resolves `PlaytimeSDK` 5.x.x. Clean and
 rebuild both native apps after the upgrade; a JavaScript reload does not install the
 new native module.
 
@@ -56,7 +56,26 @@ await Playtime.initPlaytime({
 });
 ```
 
-At app start, v5 waits five seconds and then sends a lightweight session-start event for reporting. The event contains no personal user data and identifies only an anonymous user. It does not initialize or create a Playtime user.
+> **Info**
+>
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers, even if you have not initialized it yet. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day on app start. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent before initialization**, add the following to your `AndroidManifest.xml` and `Info.plist`:
+>
+> Android, inside `<application>` in `android/app/src/main/AndroidManifest.xml`:
+>
+> ```xml title="AndroidManifest.xml"
+> <meta-data
+>     android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+>     android:value="true" />
+> ```
+>
+> iOS, in `ios/<YourApp>/Info.plist`:
+>
+> ```xml title="Info.plist"
+> <key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+> <true/>
+> ```
+>
+> Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.
 
 `country` is an optional ISO 3166-1 alpha-2 code used to map a user to their reward currency. Set it only when your integration supports multiple currencies, and set it only once per user because the backend does not accept replacements. The SDK trims and uppercases the value. Invalid non-empty values cause initialization to fail.
 
@@ -108,7 +127,7 @@ The v4 `PlaytimeOptions` object mixed SDK identity, user acquisition, and catalo
 
 `PlaytimeParams` is removed entirely. All UA parameters (`uaNetwork`, `uaChannel`, `uaCampaignName`) now belong to the initialization options. Placement belongs to the catalog options.
 
-Each UA field transitions independently from `null` to its first non-null value. Once the backend records a non-null value for a field, it cannot be cleared or changed. Later `initPlaytime` calls, including calls after `teardown`, do not replace it.
+Each UA field transitions independently from `null` to its first non-null value. Once the backend records a non-null value for a field, it cannot be cleared or changed. Later `initPlaytime` calls do not replace it.
 
 ---
 
@@ -234,7 +253,7 @@ fields should be configured.
 
 The three UA fields are stored independently. Each can change from null to its first non-null
 value, but cannot subsequently be cleared or replaced. Country can also be set only once per
-user. Teardown does not reset these backend values.
+user. These backend values cannot be reset.
 
 Use the complete tables below as the source of truth rather than copying only the fields shown in
 the minimal migration examples.
@@ -281,23 +300,23 @@ See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-sol
 
 ## Migration Checklist
 
-1. Update `react-native-adjoe-sdk` from v4.5.2 to v5.0.0.
+1. Update `react-native-adjoe-sdk` from v4.5.2 to v5.x.x.
 2. Replace `setPlaytimeOptions` with `initPlaytime`.
 3. Wait for `initPlaytime` to resolve before calling other SDK methods.
-4. Account for the anonymous session-start event sent five seconds after app start.
+4. Account for the health-check event sent at app start, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`.
 5. Call `executeImpressionEvent` every time the catalog entry point becomes visible.
 6. Replace `showCatalogWithOptions` with `showCatalog`.
 7. Split `PlaytimeOptions` into initialization and catalog options, including moving UA fields to initialization.
-8. Set each UA field with its intended first non-null value; later initialization or teardown cannot replace it.
+8. Set each UA field with its intended first non-null value; later initialization cannot replace it.
 9. If you disabled SDK warm-up in v4, remove the obsolete Android and iOS native configuration.
 10. Contact your TAM if you want reward notifications enabled on Android.
 11. Use the v5 placement constants and provide the required catalog category.
 12. Replace individual status getters with `await Playtime.getStatus()`.
 13. Remove calls to APIs removed in v5.
 14. Use `isPlaytimeException` for rejected Promise values.
-15. Verify autolinking, Android SDK 5.0.0 resolution, and `PlaytimeSDK` 5.0.0 pod resolution.
+15. Verify autolinking, Android SDK 5.x.x resolution, and `PlaytimeSDK` 5.x.x pod resolution.
 16. Confirm iOS App Attest is enabled and Debug and Release entitlements use the `production` environment.
-17. Build new Android and iOS binaries, then test initialization, `getStatus()`, the catalog, and `teardown()` outside Expo Go.
+17. Build new Android and iOS binaries, then test initialization, `getStatus()`, and the catalog outside Expo Go.
 
 ---
 

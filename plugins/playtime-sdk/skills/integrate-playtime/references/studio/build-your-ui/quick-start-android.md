@@ -41,7 +41,7 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```kotlin
 import io.adjoe.sdk.Playtime
@@ -266,6 +266,23 @@ after retrieval when the entire card is visible in the viewport. The SDK handles
 `showCampaignDetails` and `showOfferDetails` open managed details and report the `ENGAGED`
 impression automatically. Do not report a manual engaged impression for these flows.
 
+### Campaign Card Fields
+
+Use these fields to build a campaign card like the ones above. Show a placeholder when an
+optional value is `null`, and use your app's own currency name for rewards.
+
+| Card element                       | Field                                    | Type      | Notes                                                 |
+| ---------------------------------- | ---------------------------------------- | --------- | ----------------------------------------------------- |
+| App icon                           | `iconImage`                              | `String?` | Show a placeholder when it is `null`.                 |
+| App name                           | `appName`                                | `String`  |                                                       |
+| Reward ("Up to 1,683 Points")      | `eventConfig.totalCoinsPossible`         | `Int?`    | Already includes an active promotion.                 |
+| Original reward (strikethrough)    | `eventConfig.totalOriginalCoinsPossible` | `Int?`    | Show only while a promotion is active.                |
+| Promotion badge ("2X Rewards")     | `promotion.boostFactor`                  | `Float?`  | Do not multiply the rewards by it again.              |
+| Promotion countdown ("1d 2h left") | `promotion.endTime`                      | `String?` | ISO 8601 timestamp.                                   |
+| Artwork for larger cards           | `image.landscape`                        | `String?` | Optional. Fall back to `iconImage` when it is `null`. |
+
+For every campaign field, see [SDK Models](sdk-models.md).
+
 ### Promotions
 
     ![Game shelf without promotion](/img/playtime-studio/integration/game-shelf-no-promotion.png)
@@ -283,17 +300,6 @@ strikethrough. Promotion metadata belongs to `campaign.promotion`:
 - `campaign.eventConfig?.totalOriginalCoinsPossible` — Original amount (show with strikethrough)
 - `campaign.promotion?.boostFactor` — Multiplier (e.g., 2 = double rewards)
 - `campaign.promotion?.endTime` — Promotion end timestamp
-
-### Fields Reference
-
-| Field                                    | Type      | Usage                                                   |
-| ---------------------------------------- | --------- | ------------------------------------------------------- |
-| `iconImage`                              | `String?` | App icon URL                                            |
-| `appName`                                | `String`  | Game name                                               |
-| `eventConfig.totalCoinsPossible`         | `Int?`    | Maximum reward (includes promotions)                    |
-| `eventConfig.totalOriginalCoinsPossible` | `Int?`    | Original reward (show with strikethrough when promoted) |
-| `promotion.boostFactor`                  | `Float?`  | Promotion multiplier                                    |
-| `promotion.endTime`                      | `String?` | Promotion end timestamp (ISO 8601)                      |
 
 ### CampaignOptions and InstalledCampaignOptions
 
@@ -367,24 +373,6 @@ if (status.isInitialized && status.isTosAccepted && status.details.campaignsAvai
 `NOT_INITIALIZED`. Every failure callback receives a `PlaytimeException`; log its `code`,
 `errorType`, `isRetryable`, and `message`, and retry only when `isRetryable` is true. Error
 types are `NETWORK`, `NETWORK_VPN`, `API`, `RESPONSE_FORMAT`, `SDK_CONFIG`, and `UNKNOWN`.
-
-## Teardown
-
-```kotlin
-Playtime.teardown(object : PlaytimeTeardownListener {
-    override fun onSuccess() {
-        // The SDK is deinitialized.
-    }
-
-    override fun onError(error: PlaytimeException) {
-        // Handle teardown failure.
-    }
-})
-```
-
-Call when the user logs out or Playtime is no longer needed. After teardown, initialize again,
-wait for success, and fetch fresh campaigns before using another SDK method. Do not reuse stale
-campaign objects.
 
 ## Set Up Server-to-Server Payouts
 

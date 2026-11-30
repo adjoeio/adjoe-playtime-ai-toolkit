@@ -13,7 +13,7 @@ The Maven artifact name remains unchanged. Update the version in your `build.gra
 implementation("io.adjoe:adjoe-sdk-android:4.x.x")
 
 // v5
-implementation("io.adjoe:adjoe-sdk-android:5.0.0")
+implementation("io.adjoe:adjoe-sdk-android:5.x.x")
 ```
 
 ---
@@ -51,7 +51,15 @@ Playtime.initPlaytime(
 )
 ```
 
-At app start, v5 waits five seconds and then sends a lightweight session-start event for reporting. The event contains no personal user data and identifies only an anonymous user. It does not initialize or create a Playtime user.
+> **Info**
+>
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers, even if you have not initialized it yet. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day on app start. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent before initialization**, add the following inside `<application>` in your `AndroidManifest.xml`:
+>
+> ```xml title="AndroidManifest.xml"
+> <meta-data
+>     android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+>     android:value="true" />
+> ```
 
 `country` is an optional ISO 3166-1 alpha-2 code used to map a user to their reward currency. Set it only when your integration supports multiple currencies, and set it only once per user because the backend does not accept replacements. The SDK trims and uppercases the value. Invalid non-empty values cause initialization to fail.
 
@@ -111,7 +119,7 @@ Playtime.executeImpressionEvent(
 
 `PlaytimeParams` is removed entirely. All UA parameters (`uaNetwork`, `uaChannel`, `uaCampaignName`) are now set in `InitOptions`. Placement is now type-safe (`CatalogPlacement`) and lives in `CatalogOptions`.
 
-Each UA field transitions independently from `null` to its first non-null value. Once the backend records a non-null value for a field, it cannot be cleared or changed. Later `initPlaytime` calls, including calls after `teardown`, do not replace it.
+Each UA field transitions independently from `null` to its first non-null value. Once the backend records a non-null value for a field, it cannot be cleared or changed. Later `initPlaytime` calls do not replace it.
 
 ---
 
@@ -237,7 +245,7 @@ fields should be configured.
 
 The three UA fields are stored independently. Each can change from null to its first non-null
 value, but cannot subsequently be cleared or replaced. Country can also be set only once per
-user. Teardown does not reset these backend values.
+user. These backend values cannot be reset.
 
 Use the complete tables below as the source of truth rather than copying only the fields shown in
 the minimal migration examples.
@@ -284,11 +292,11 @@ See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-sol
 
 ## Migration Checklist
 
-1. Update dependency version to `5.0.0`
+1. Update dependency version to `5.x.x`
 2. Replace `PlaytimeOptions.Builder` + `setPlaytimeOptions` with `InitOptions` + `initPlaytime`
 3. Wait for `initPlaytime` to complete before calling other SDK methods
-4. Account for the anonymous session-start event sent five seconds after app start
-5. Set each UA field with its intended first non-null value; later initialization or teardown cannot replace it
+4. Account for the health-check event sent at app start, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`
+5. Set each UA field with its intended first non-null value; later initialization cannot replace it
 6. Call `executeImpressionEvent` every time the catalog entry point becomes visible
 7. Replace `showCatalog` to use `CatalogOptions` with type-safe placements
 8. If you disabled SDK warm-up in v4, remove the obsolete `io.adjoe.Playtime.AUTO_INIT_ENABLED` manifest entry

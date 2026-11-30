@@ -2,16 +2,27 @@
 
 This guide covers the SDK operations for an Advanced Custom UI integration: initialize Playtime, fetch
 campaigns, track impressions, and open new or installed campaigns. To turn the returned models
-into UI, continue with [Build the Components](build-components-android.md).
+into UI, continue with [Build the Components](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/build-components-android/).
 
-> **Danger: Premium Feature**
+> **Tip**
+>
+> Using an AI coding agent?
+>
+> Agent Skills for new integrations are available in the
+> [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
+
+> **Danger**
+>
+> Premium Feature
 >
 > Playtime Studio is a premium feature available by agreement with your adjoe Account Manager.
 > Contact your AM to enable Studio and obtain your Android SDK hash.
 
 ## Initialize the SDK
 
-> **Info: Initialization behavior**
+> **Info**
+>
+> Initialization behavior
 >
 > Initialize Playtime as early as possible in the app lifecycle: preferably from
 > `Application.onCreate` on Android, during app launch on iOS, or during React Native app startup.
@@ -25,7 +36,7 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```kotlin
 import io.adjoe.sdk.Playtime
@@ -117,7 +128,7 @@ PlaytimeStudio.showPermissionsPrompt(activity, object : PlaytimePermissionsListe
 
 ## Get Campaigns and Offer Details
 
-Build campaign cards from [SDK Models](../sdk-models.md) and the [Visual Guide](visual-guide.md). Preserve the returned order and pass unmodified campaign objects to later SDK calls.
+Build campaign cards from [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) and the [Visual Guide](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/visual-guide/). Preserve the returned order and pass unmodified campaign objects to later SDK calls.
 
 Use `getCampaigns` to fetch the available campaigns for a catalog, carousel, native
 placement, or other custom campaign view. Preserve the campaign order and unmodified campaign
@@ -156,10 +167,10 @@ PlaytimeStudio.getCampaigns(campaignOptions, object : PlaytimeCampaignsListener 
 | `placement`     | `StudioPlacement`  | No       | `null`               | Where campaigns are displayed. Use a predefined value or `.Custom("value")`.                                        |
 | `category`      | `AppCategory`      | No       | `AppCategory.GAMING` | If omitted, the SDK uses the gaming category. Specify `NON_GAMING` or `BOTH` to request another category selection. |
 | `displayFormat` | `DisplayFormat`    | No       | `null`               | How campaigns are visually presented through your custom UI. Use a predefined value or `.Custom("value")`.          |
-| `promotionTag`  | `String`           | No       | `null`               | Tag for user-level promotions. See [User Level Promos](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/resources/user-level-promos).                          |
+| `promotionTag`  | `String`           | No       | `null`               | Tag for user-level promotions. See [User Level Promos](https://test-docs.adjoe.zone/rewarded-solutions/sdks/resources/user-level-promos/).      |
 | `metadata`      | `PlaytimeMetadata` | No       | `null`               | Two optional free-form strings, `metadata1` and `metadata2`, that the SDK sends to adjoe with the campaign request. |
 
-See [StudioPlacement, DisplayFormat, and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/api-reference#option-values) for every predefined value and custom-value syntax. `PlaytimeMetadata` contains optional `metadata1` and `metadata2` strings returned in S2S payouts.
+See [StudioPlacement, DisplayFormat, and AppCategory](https://test-docs.adjoe.zone/rewarded-solutions/sdks/api-reference/#option-values) for every predefined value and custom-value syntax. `PlaytimeMetadata` contains optional `metadata1` and `metadata2` strings returned in S2S payouts.
 
 **Option B: Get Campaigns with the Offer API**
 
@@ -191,9 +202,9 @@ PlaytimeStudio.getOfferDetails(listOf(offer.token), campaignOptions, object : Pl
 })
 ```
 
-→ See the [Offer API](../offer-api.md) page for REST API details.
+→ See the [Offer API](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/offer-api/) page for REST API details.
 
-Build your cards and custom detail screens from **[SDK Models](../sdk-models.md)**. Do not
+Build your cards and custom detail screens from **[SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/)**. Do not
 construct campaign objects yourself.
 
 ## Track Default and Engaged Impressions
@@ -246,7 +257,9 @@ After fetching the campaign and recording its qualifying view, use `openInStore`
 selects it to install. Pass the unmodified campaign returned by `getCampaigns` or
 `getOfferDetails`.
 
-> **Warning: Record a view before openInStore**
+> **Warning**
+>
+> Record a view before openInStore
 >
 > Record a `DEFAULT` campaign impression or the token-based Offer API impression before this
 > call. `ENGAGED` does not qualify, and `openInStore` can fail without the required view.
@@ -277,7 +290,7 @@ PlaytimeStudio.getInstalledCampaigns(options, object : PlaytimeCampaignsListener
 })
 ```
 
-Use [SDK Models](../sdk-models.md) to render installation status, completion, collected
+Use [SDK Models](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/sdk-models/) to render installation status, completion, collected
 rewards, expiration, and milestone progress. Refresh this data after the app returns from the
 store and whenever the view regains focus.
 
@@ -339,26 +352,25 @@ Every failure callback receives a `PlaytimeException`. Log its `code`, `errorTyp
 `isRetryable`, and `message`; retry only when `isRetryable` is true. Error types are
 `NETWORK`, `NETWORK_VPN`, `API`, `RESPONSE_FORMAT`, `SDK_CONFIG`, and `UNKNOWN`.
 
-## Teardown (Optional)
-
-```kotlin
-Playtime.teardown(object : PlaytimeTeardownListener {
-    override fun onSuccess() {
-        // The SDK is deinitialized.
-    }
-
-    override fun onError(error: PlaytimeException) {
-        // Handle teardown failure.
-    }
-})
-```
-
-Call when the user logs out or Playtime is no longer needed. After teardown, initialize again,
-wait for success, and fetch fresh campaigns before using another SDK method. Do not reuse stale
-campaign objects.
-
 ## Set Up Server-to-Server Payouts
 
-Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts) so your backend can receive payout callbacks and distribute rewards to users.
+Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/rewarded-solutions/setting-up-rewarding/server-to-server-payouts/) so your backend can receive payout callbacks and distribute rewards to users.
 
-→ See [Best Practices](../../best-practices.md) for performance optimization, campaign refreshing, and impression tracking guidance.
+## Health-check event at app start (Optional)
+
+At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+even if you have not initialized it yet. It is used to monitor the technical performance
+of the SDK. It is sent at most once per device per day on app start. It contains no
+personal data from the device and does not create a Playtime user entity on the backend.
+**If you do not want this event to be sent before initialization**, add the following
+inside `<application>` in your `AndroidManifest.xml`:
+
+AndroidManifest.xml
+
+```xml
+<meta-data
+    android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+    android:value="true" />
+```
+
+→ See [Best Practices](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/best-practices/) for performance optimization, campaign refreshing, and impression tracking guidance.

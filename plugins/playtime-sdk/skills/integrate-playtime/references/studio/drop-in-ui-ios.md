@@ -4,37 +4,7 @@ Drop-In UI is the fastest way to add a Playtime Studio placement without buildin
 campaign interface yourself. The Shelf loads and renders campaigns, handles standard
 campaign actions, records view and click analytics, and reports its lifecycle state.
 
-## Complete iOS Setup
-
-Complete the [iOS Get Started guide](../getting-started-ios.md), including App Attest,
-and verify that the Playtime SDK initializes successfully. Wait for `initPlaytime` to
-complete before calling any Studio API.
-
-Choose one dependency manager before editing the app: CocoaPods or Swift Package Manager.
-Confirm the dependency file, app target, and minimum deployment target. Do not add both
-dependency declarations. Resolve `PlaytimeSDK` at version `>= 5.0.0`.
-
-**CocoaPods**
-
-Add the adjoe source before the CocoaPods CDN and add the framework to the application target:
-
-```ruby
-source 'https://github.com/adjoeio/PlaytimeSpecExternal.git'
-source 'https://cdn.cocoapods.org/'
-
-target 'PublisherApp' do
-  use_frameworks!
-  pod 'PlaytimeSDK', '>= 5.0.0'
-end
-```
-
-Run `pod install` and open the generated `.xcworkspace`.
-
-**Swift Package Manager**
-
-Add `https://github.com/adjoeio/adjoe-monetize-spm` to your app target in Xcode,
-or declare the equivalent package dependency and product in `Package.swift`. Select the
-`PlaytimeSDK` product and resolve version `>= 5.0.0`.
+Install the SDK with the [iOS Get Started guide](../getting-started-ios.md) before you start.
 
 ## Enable Drop-In UI
 
@@ -203,7 +173,7 @@ after a campaign action and handle it through `actionObserver` when needed.
 
 ## Release the Shelf
 
-Remove and release Shelf views and their retained controllers before calling `Playtime.teardown()`.
+Remove and release Shelf views and their retained controllers when the Shelf is no longer needed.
 Create a new controller after initializing Playtime again.
 
 ## Verify the Integration
@@ -242,5 +212,5 @@ fetch, or parse a local configuration file.
 
 ## API Reference
 
-See the [iOS Studio SDK reference](https://playtime-api-reference.adjoe.io/monetize/ios/5.0.0/studio/index.html)
+See the [iOS Studio SDK reference](https://playtime-api-reference.adjoe.io/monetize/ios/5.1.3/studio/index.html)
 for all experimental Drop-In UI types and method signatures.

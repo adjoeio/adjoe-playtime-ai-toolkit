@@ -9,6 +9,24 @@ await each operation and handle rejected Promises.
 > Playtime Studio is a premium feature available by agreement with your adjoe Account Manager.
 > Contact your AM to enable Studio and obtain separate Android and iOS SDK hashes.
 
+### Why Quick-Start Custom UI?
+
+Campaigns are ranked by **eCPM**, so the highest-earning games appear first. Publishers who embed campaign cards alongside an Installed Games section see higher engagement and retention — users interact with games directly in your app's UI rather than switching to a separate offerwall.
+
+    ![Game shelf without promotion](/img/playtime-studio/integration/game-shelf-no-promotion.png)
+
+      Campaign Cards
+
+    ![Campaign detail view managed by adjoe](/img/playtime-studio/integration/detail-view-hero.png)
+
+      Detail View (managed by adjoe)
+
+    ![Installed apps section](/img/playtime-studio/integration/installed-app-completed.png)
+
+      Installed Games
+
+---
+
 ## Initialize the SDK
 
 Complete [React Native setup](../../getting-started-react-native.md), then initialize with the SDK
@@ -29,7 +47,7 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```tsx
 import Playtime, { PlaytimeStudio } from 'react-native-adjoe-sdk';
@@ -111,9 +129,12 @@ Build campaign cards from [SDK Models](sdk-models.md). For a full publisher-buil
 see the [Advanced Custom UI Visual Guide](custom-ui/visual-guide.md). Preserve the returned
 order and pass unmodified campaign objects to later SDK calls.
 
-### SDK Campaigns
+Fetch campaigns, render them as cards, report the default impression when visible, and open
+the managed detail view on tap.
 
-Check availability, then fetch campaigns for your placement. Preserve the returned order.
+**Option A: Get Campaigns with the SDK**
+
+Check status first, then fetch campaigns:
 
 ```tsx
 import {
@@ -134,22 +155,113 @@ const campaignOptions: CampaignOptions = {
 };
 const response = await PlaytimeStudio.getCampaigns(campaignOptions);
 const campaigns = response.campaigns;
+// Render the campaigns in this order.
 ```
 
-### Offer API Campaigns
-
-Select offers on your backend, then enrich their tokens with SDK models. Keep each Offer API token
-and app ID associated with its enriched campaign model. Keep Offer API credentials and server-side
-API tokens out of the app. An SDK campaign-availability check is not required for this route
-because the Offer API handles eligibility.
+When your viewport observer reports that the entire card is visible, invoke the tracking call
+once per campaign.
 
 ```tsx
-const offer = { token: 'token_from_offer_api', appID: 'app_id_from_offer_api' };
-const response = await PlaytimeStudio.getOfferDetails([offer.token], campaignOptions);
-const campaigns = response.campaigns;
+import { PlaytimeImpressionType, type PlaytimeCampaign } from 'react-native-adjoe-sdk';
+
+async function onCampaignFullyVisible(campaign: PlaytimeCampaign) {
+  await PlaytimeStudio.executeCampaignImpression(
+    campaign,
+    PlaytimeImpressionType.DEFAULT,
+  );
+}
 ```
 
-See [Offer API](offer-api.md) for the server-side request and token flow.
+Open the managed campaign details when the user taps the card:
+
+```tsx
+async function onCampaignTapped(campaign: PlaytimeCampaign) {
+  await PlaytimeStudio.showCampaignDetails(campaign);
+}
+```
+
+**Option B: Get Campaigns with the Offer API**
+
+Fetch campaigns from the Offer API on your backend. You can build cards directly from its
+response or call `getOfferDetails` to enrich them with SDK model data. In both cases, retain each
+offer's token and app ID and use the offer-specific tracking and managed-detail methods. Keep
+Offer API credentials on your server. An SDK status check is not needed for this route because
+the Offer API handles eligibility.
+
+**Integration Steps:**
+
+1. Fetch campaigns from the Offer API on your backend
+2. Retain `token` and `appID` while optionally enriching cards with `getOfferDetails`
+3. Call `executeOfferImpression(token, appID)` when the entire card is visible in the viewport
+4. Call `showOfferDetails(token, appID)` when a user taps a card
+
+```tsx
+// Offer token and app ID from your backend's Offer API response.
+const offer = { token: 'token_from_offer_api', appID: 'app_id_from_offer_api' };
+const response = await PlaytimeStudio.getOfferDetails([offer.token], {
+  category: AppCategory.GAMING,
+});
+const campaigns = response.campaigns;
+// Match each campaign to its offer by token. Keep the offer's token and app ID.
+```
+
+The calls below are conceptual: connect them to a viewport observer that reports when the
+entire card is visible. Do not send the impression before that point.
+
+```tsx
+async function onOfferFullyVisible(offer: { token: string; appID: string }) {
+  await PlaytimeStudio.executeOfferImpression(offer.token, offer.appID);
+}
+
+async function onOfferTapped(offer: { token: string; appID: string }) {
+  await PlaytimeStudio.showOfferDetails(offer.token, offer.appID);
+}
+```
+
+→ See the [Offer API](offer-api.md) page for REST API details.
+
+The `PlaytimeImpressionType.DEFAULT` campaign impression, or `executeOfferImpression` for an Offer API card, must run
+after retrieval when the entire card is visible in the viewport. The SDK handles deduplication.
+
+`showCampaignDetails` and `showOfferDetails` open managed details and report the
+`ENGAGED` impression automatically. Do not report a manual engaged impression for these flows.
+
+### Campaign Card Fields
+
+Use these fields to build a campaign card like the ones above. Show a placeholder when an
+optional value is `null`, and use your app's own currency name for rewards.
+
+| Card element                       | Field                                    | Type             | Notes                                                 |
+| ---------------------------------- | ---------------------------------------- | ---------------- | ----------------------------------------------------- |
+| App icon                           | `iconImage`                              | `string \| null` | Show a placeholder when it is `null`.                 |
+| App name                           | `appName`                                | `string`         |                                                       |
+| Reward ("Up to 1,683 Points")      | `eventConfig.totalCoinsPossible`         | `number \| null` | Already includes an active promotion.                 |
+| Original reward (strikethrough)    | `eventConfig.totalOriginalCoinsPossible` | `number \| null` | Show only while a promotion is active.                |
+| Promotion badge ("2X Rewards")     | `promotion.boostFactor`                  | `number \| null` | Do not multiply the rewards by it again.              |
+| Promotion countdown ("1d 2h left") | `promotion.endTime`                      | `string \| null` | ISO 8601 timestamp.                                   |
+| Artwork for larger cards           | `image.landscape`                        | `string \| null` | Optional. Fall back to `iconImage` when it is `null`. |
+
+For every campaign field, see [SDK Models](sdk-models.md).
+
+### Promotions
+
+    ![Game shelf without promotion](/img/playtime-studio/integration/game-shelf-no-promotion.png)
+
+      Without promotion
+
+    ![Game shelf with promotion showing strikethrough](/img/playtime-studio/integration/game-shelf-with-promotion.png)
+
+      With promotion (strikethrough rewards)
+
+When a promotion is active, compare the reward totals to show the original amount with a
+strikethrough. Promotion metadata belongs to `campaign.promotion`:
+
+- `campaign.eventConfig?.totalCoinsPossible` — Boosted reward amount (already multiplied)
+- `campaign.eventConfig?.totalOriginalCoinsPossible` — Original amount (show with strikethrough)
+- `campaign.promotion?.boostFactor` — Multiplier (e.g., 2 = double rewards)
+- `campaign.promotion?.endTime` — Promotion end timestamp
+
+### CampaignOptions and InstalledCampaignOptions
 
 ### CampaignOptions
 
@@ -163,57 +275,30 @@ See [Offer API](offer-api.md) for the server-side request and token flow.
 
 See [StudioPlacement, DisplayFormat, and AppCategory](../api-reference.md#option-values) for every predefined value. Any other placement or display-format string is treated as custom.
 
-## Track the Qualifying Default View
+## Open Installed Games
 
-After retrieval, report a default impression when the entire campaign card is visible in the
-viewport. The SDK handles deduplication. This view qualifies the later store interaction.
+Open adjoe's managed installed-campaigns view so users can see active games, progress, and
+rewards.
 
-For a campaign selected by the SDK and returned by `getCampaigns`:
+Call `showInstalledCampaigns()` from your "My Games" or installed-games entry point.
 
-```tsx
-import { PlaytimeImpressionType } from 'react-native-adjoe-sdk';
-
-await PlaytimeStudio.executeCampaignImpression(campaign, PlaytimeImpressionType.DEFAULT);
-```
-
-For a campaign selected by the Offer API, including one enriched by `getOfferDetails`:
+    ![Installed apps section](/img/playtime-studio/integration/installed-app-completed.png)
 
 ```tsx
-await PlaytimeStudio.executeOfferImpression(offer.token, offer.appID);
+await PlaytimeStudio.showInstalledCampaigns();
 ```
 
-## Open Managed Campaign or Offer Details
-
-Open adjoe's managed details when the user selects a visible card:
-
-```tsx
-// Campaign selected by the SDK:
-await PlaytimeStudio.showCampaignDetails(campaign);
-
-// Retained identifiers for a campaign selected by the Offer API:
-await PlaytimeStudio.showOfferDetails(offer.token, offer.appID);
-```
-
-These managed details flows report the engaged impression automatically. Do not send a manual
-engaged impression when opening them.
-
-## Get Installed Campaigns and Open the Managed View
-
-Fetch installed campaigns to render a compact in-progress placement. Refresh after the app
-returns from the store and whenever the view regains focus so reward progress is current.
+The managed view owns installed-campaign rendering and opening. If you additionally need a
+compact count or preview in your placement, `getInstalledCampaigns` is available; use
+`eventConfig.totalCoinsCollected` and `eventConfig.totalCoinsPossible` for totals, refresh on resume, and still route the
+main installed-games action to `showInstalledCampaigns`.
 
 ```tsx
 const response = await PlaytimeStudio.getInstalledCampaigns({
   category: AppCategory.GAMING,
 });
 const installedCampaigns = response.campaigns;
-
-await PlaytimeStudio.showInstalledCampaigns();
 ```
-
-Use [SDK Models](sdk-models.md) for installed status, completed rewards, reward totals,
-expiration, and milestone fields. The managed installed-campaign view handles the full progress
-experience.
 
 ### InstalledCampaignOptions
 
@@ -302,23 +387,6 @@ All SDK methods can reject with a `PlaytimeException` containing these fields:
 `PlaytimeErrorType` has the string values `NETWORK`, `NETWORK_VPN`, `API`,
 `RESPONSE_FORMAT`, `SDK_CONFIG`, and `UNKNOWN`. Use `isPlaytimeException(error)` before reading
 these fields from a caught `unknown` value.
-
-## Teardown
-
-```tsx
-await Playtime.teardown();
-```
-
-Use `teardown()` to deinitialize the SDK and release all internal resources. Call this when the user logs out or when Playtime is no longer needed in the current session.
-
-> **Warning**
->
-> After calling `teardown()`, you must call `initPlaytime` again before using any other SDK method.
-> Teardown does not replace UA values already recorded by the backend.
-
-On Android, campaign operations resolve current campaign objects through an internal cache keyed
-by `campaignUUID`. Do not construct campaign objects manually or reuse stale objects after
-teardown; initialize again and fetch fresh campaigns.
 
 ## Set Up Server-to-Server Payouts
 

@@ -8,10 +8,10 @@ initialization. The methods keep the `onSuccess` and `onError` callback style.
 
 ## 1. Dependency Changes
 
-Import the Playtime SDK 5.0.0 `.unitypackage` as described in
+Import the Playtime SDK 5.x.x `.unitypackage` as described in
 [Get Started](https://test-docs.adjoe.zone/rewarded-solutions/sdks/getting-started-unity/), then run the External Dependency Manager to
 resolve the native dependencies. Confirm that Android resolves
-`io.adjoe:adjoe-sdk-android:5.0.0` and iOS resolves `PlaytimeSDK` 5.0.0. Rebuild both
+`io.adjoe:adjoe-sdk-android:5.x.x` and iOS resolves `PlaytimeSDK` 5.x.x. Rebuild both
 player targets after the upgrade.
 
 The namespace is unchanged:
@@ -55,9 +55,31 @@ Playtime.InitPlaytime(
     error => Debug.Log(error.Message));
 ```
 
-At app start, v5 waits five seconds and then sends a lightweight session-start event for
-reporting. The event contains no personal user data and identifies only an anonymous
-user. It does not initialize or create a Playtime user.
+> **Info**
+>
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
+> even if you have not initialized it yet. It is used to monitor the technical performance
+> of the SDK. It is sent at most once per device per day on app start. It contains no
+> personal data from the device and does not create a Playtime user entity on the backend.
+> **If you do not want this event to be sent before initialization**, add the following to
+> your `AndroidManifest.xml` and `Info.plist`:
+>
+> Android, inside `<application>` in `Assets/Plugins/Android/AndroidManifest.xml`:
+>
+> ```xml title="AndroidManifest.xml"
+> <meta-data
+>     android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+>     android:value="true" />
+> ```
+>
+> iOS, in the `Info.plist` of the generated Xcode project (for example from a `PostProcessBuild` script):
+>
+> ```xml title="Info.plist"
+> <key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+> <true/>
+> ```
+>
+> Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.
 
 > **Note: No country field**
 >
@@ -131,7 +153,7 @@ the initialization options. Placement belongs to the catalog options.
 
 Each UA field transitions independently from null to its first non-null value. Once the
 backend records a non-null value for a field, it cannot be cleared or changed. Later
-`InitPlaytime` calls, including calls after `Teardown`, do not replace it.
+`InitPlaytime` calls do not replace it.
 
 ---
 
@@ -213,7 +235,7 @@ fields should be configured.
 
 The three UA fields are stored independently. Each can change from null to its first non-null
 value, but cannot subsequently be cleared or replaced. Country can also be set only once per
-user. Teardown does not reset these backend values.
+user. These backend values cannot be reset.
 
 Use the complete tables below as the source of truth rather than copying only the fields shown in
 the minimal migration examples.
@@ -263,20 +285,20 @@ See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-sol
 
 ## Migration Checklist
 
-1. Import the Playtime SDK 5.0.0 `.unitypackage` and resolve the native dependencies.
+1. Import the Playtime SDK 5.x.x `.unitypackage` and resolve the native dependencies.
 2. Replace `SetPlaytimeOptions` with `InitPlaytime(InitOptions)`.
 3. Wait for the `InitPlaytime` success callback before calling other SDK methods.
-4. Account for the anonymous session-start event sent five seconds after app start.
+4. Account for the health-check event sent at app start, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`.
 5. Move UA fields to `InitOptions` and placement to `CatalogOptions`; `PlaytimeParams` and `SetUAParams` are removed.
-6. Set each UA field with its intended first non-null value; later initialization or teardown cannot replace it.
+6. Set each UA field with its intended first non-null value; later initialization cannot replace it.
 7. Call `ExecuteImpressionEvent` every time the catalog entry point becomes visible, before `ShowCatalog`.
 8. Replace `ShowCatalogWithOptions` with `ShowCatalog(CatalogOptions)`.
 9. Use the v5 placement values and provide the catalog category.
 10. Replace individual getters with `GetStatus`.
 11. Read `PlaytimeException` fields in `onError` and retry only retryable failures.
-12. Confirm Android SDK 5.0.0 resolution and `PlaytimeSDK` 5.0.0 pod resolution.
+12. Confirm Android SDK 5.x.x resolution and `PlaytimeSDK` 5.x.x pod resolution.
 13. Confirm iOS App Attest uses the `production` environment for Debug and Release builds.
-14. Rebuild new Android and iOS player targets, then test initialization, `GetStatus`, the catalog, and `Teardown`.
+14. Rebuild new Android and iOS player targets, then test initialization, `GetStatus`, and the catalog.
 
 ---
 

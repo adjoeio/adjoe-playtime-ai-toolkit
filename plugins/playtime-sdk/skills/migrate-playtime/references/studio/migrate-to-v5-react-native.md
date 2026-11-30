@@ -19,14 +19,14 @@ calling any other SDK or Studio method.
 Update the React Native package and install the iOS pods:
 
 ```bash
-npm install --save https://github.com/adjoeio/adjoe-react-native-sdk#v5.0.0
+npm install --save https://github.com/adjoeio/adjoe-react-native-sdk#v5.x.x
 npx pod-install
 ```
 
 React Native autolinking configures the bridge. Update the explicit Android and iOS
 native dependencies as described in [Get Started](https://test-docs.adjoe.zone/rewarded-solutions/sdks/getting-started-react-native/).
-Confirm Android resolves `io.adjoe:adjoe-sdk-android:5.0.0` and iOS resolves
-`PlaytimeSDK` 5.0.0. Clean and rebuild both native apps after the upgrade; a JavaScript
+Confirm Android resolves `io.adjoe:adjoe-sdk-android:5.x.x` and iOS resolves
+`PlaytimeSDK` 5.x.x. Clean and rebuild both native apps after the upgrade; a JavaScript
 reload does not install the new native module.
 
 ### 2. Replace implicit initialization
@@ -59,7 +59,26 @@ await Playtime.initPlaytime({
 });
 ```
 
-At app start, v5 waits five seconds and then sends a lightweight session-start event for reporting. The event contains no personal user data and identifies only an anonymous user. It does not initialize or create a Playtime user.
+> **Info**
+>
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers, even if you have not initialized it yet. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day on app start. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent before initialization**, add the following to your `AndroidManifest.xml` and `Info.plist`:
+>
+> Android, inside `<application>` in `android/app/src/main/AndroidManifest.xml`:
+>
+> ```xml title="AndroidManifest.xml"
+> <meta-data
+>     android:name="io.adjoe.Playtime.DISABLE_SESSION_START"
+>     android:value="true" />
+> ```
+>
+> iOS, in `ios/<YourApp>/Info.plist`:
+>
+> ```xml title="Info.plist"
+> <key>io.adjoe.Playtime.DISABLE_SESSION_START</key>
+> <true/>
+> ```
+>
+> Add the key to your app's own `Info.plist`, not the SDK's. The value must be a Boolean; a String such as `"true"` or `"YES"` is ignored.
 
 `country` is an optional ISO 3166-1 alpha-2 code used to map a user to their reward currency. Set it only when your integration supports multiple currencies, and set it only once per user because the backend does not accept replacements. Invalid non-empty values cause initialization to fail.
 
@@ -185,6 +204,14 @@ await PlaytimeStudio.updateTosConsent(TosConsentAction.ACCEPT);
 await PlaytimeStudio.updateTosConsent(TosConsentAction.WITHDRAW);
 ```
 
+> **Info**
+>
+> **Note:**
+> Users who have already accepted the ToS and loaded campaigns in v4 do not need to accept the ToS again after migrating to v5.
+> The recommended flow is to first check the user's consent status using Playtime.getStatus().isTosAccepted before calling updateToSConsent.
+>
+> This ensures existing users are not prompted to accept the ToS again unnecessarily.
+
 ### 7. Update error handling
 
 All bridge APIs return Promises and normalize native rejections to `PlaytimeException`. Use the
@@ -246,20 +273,20 @@ Technical Account Manager (TAM) and ask them to enable the configuration for you
 #### Verify the native projects
 
 1. Confirm React Native autolinking detects `react-native-adjoe-sdk`.
-2. Confirm Android resolves Playtime SDK 5.0.0 and guard `showPermissionsPrompt()` with `Platform.OS === 'android'`.
-3. Run `pod install --repo-update`, confirm iOS resolves `PlaytimeSDK` 5.0.0, and verify App Attest uses the `production` environment for Debug and Release.
+2. Confirm Android resolves Playtime SDK 5.x.x and guard `showPermissionsPrompt()` with `Platform.OS === 'android'`.
+3. Run `pod install --repo-update`, confirm iOS resolves `PlaytimeSDK` 5.x.x, and verify App Attest uses the `production` environment for Debug and Release.
 4. Build new Android and iOS binaries. Expo Go cannot load this native module.
-5. Test initialization, consent, status, impressions, details, `openInStore`, and `Playtime.teardown()` on both platforms. After teardown, call `initPlaytime` again before using the SDK.
+5. Test initialization, consent, status, impressions, details, and `openInStore` on both platforms.
 
 ## Migration checklist
 
-1. Update `react-native-adjoe-sdk` to v5.0.0 and install the iOS pods.
+1. Update `react-native-adjoe-sdk` to v5.x.x and install the iOS pods.
 2. Replace `setPlaytimeOptions` with `initPlaytime`.
 3. Wait for `initPlaytime` to resolve before calling other SDK or Studio methods.
-4. Account for the anonymous session-start event sent five seconds after app start.
+4. Account for the health-check event sent at app start, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`.
 5. Contact your TAM if you want reward notifications enabled on Android.
 6. Split `PlaytimeOptions` into `InitOptions`, `CampaignOptions`, and `InstalledCampaignOptions`.
-7. Set each UA field with its intended first non-null value; later initialization or teardown cannot replace it.
+7. Set each UA field with its intended first non-null value; later initialization cannot replace it.
 8. If you disabled SDK warm-up in v4, remove the obsolete Android and iOS native configuration.
 9. Rename engagement methods to campaign or offer impression methods.
 10. For custom UI, change the view threshold from 50% to 100% card visibility, and send the required `PlaytimeImpressionType.DEFAULT` campaign impression or token-based offer impression before `openInStore`.
@@ -307,7 +334,7 @@ fields should be configured.
 
 The three UA fields are stored independently. Each can change from null to its first non-null
 value, but cannot subsequently be cleared or replaced. Country can also be set only once per
-user. Teardown does not reset these backend values.
+user. These backend values cannot be reset.
 
 Use the complete tables below as the source of truth rather than copying only the fields shown in
 the minimal migration examples.

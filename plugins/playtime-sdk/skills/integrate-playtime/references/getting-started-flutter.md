@@ -11,7 +11,7 @@ package wraps the Android and iOS Playtime SDKs.
 
 ## Check Requirements
 
-- Flutter wrapper version 5.0.0
+- Flutter wrapper version 5.1.3
 - Flutter and Dart with Android and iOS native projects
 - Android API 24+, Java 11, and access to the adjoe Maven repository
 - iOS 14.0+, Xcode 26.5+, and CocoaPods
@@ -28,7 +28,7 @@ dependencies:
   adjoe:
     git:
       url: https://github.com/adjoeio/adjoe-flutter-sdk
-      ref: v5.0.0
+      ref: v5.1.3
 ```
 
 Fetch dependencies:
@@ -63,7 +63,7 @@ Add the native Android SDK to `android/app/build.gradle` or
 
 ```kotlin
 dependencies {
-    implementation("io.adjoe:adjoe-sdk-android:5.0.0")
+    implementation("io.adjoe:adjoe-sdk-android:5.1.3")
 }
 ```
 
@@ -81,7 +81,7 @@ platform :ios, '14.0'
 
 target 'Runner' do
   use_frameworks!
-  pod 'PlaytimeSDK', '5.0.0'
+  pod 'PlaytimeSDK', '5.1.3'
 end
 ```
 
@@ -93,7 +93,7 @@ pod install --repo-update
 ```
 
 Open `Runner.xcworkspace`, not `Runner.xcodeproj`, when building in Xcode. Confirm that
-`Podfile.lock` resolves `PlaytimeSDK` 5.0.0.
+`Podfile.lock` resolves `PlaytimeSDK` 5.1.3.
 
 Complete [App Attest setup](getting-started-ios.md#configure-app-attest) and
 [configure the production environment](getting-started-ios.md#configure-production-environment)
@@ -124,7 +124,7 @@ flutter run -d <ios-device-id>
 ```
 
 Confirm that `package:adjoe/sdk.dart` resolves, Android includes
-`io.adjoe:adjoe-sdk-android:5.0.0`, iOS includes `PlaytimeSDK` 5.0.0, and App Attest
+`io.adjoe:adjoe-sdk-android:5.1.3`, iOS includes `PlaytimeSDK` 5.1.3, and App Attest
 authenticates on a physical iOS device.
 
 Next, continue to [Use the SDK](standard-integration/use-the-sdk-flutter.md).

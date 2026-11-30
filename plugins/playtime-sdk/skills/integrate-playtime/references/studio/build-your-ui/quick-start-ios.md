@@ -1,13 +1,29 @@
 # Quick-Start Custom UI
 
-Quick-Start Custom UI lets you render native campaign placements while adjoe handles campaign
-details and the installed-campaigns view. Campaigns are ranked by eCPM; preserve the order
-returned by the SDK or Offer API.
+Quick-Start Custom UI lets you embed native campaign placements while adjoe handles the detail screen, install flow, and reward tracking. Fetch campaigns, show them in your UI, and open adjoe's managed views when users tap.
 
 > **Danger: Premium Feature**
 >
 > Playtime Studio is a premium feature available by agreement with your adjoe Account Manager.
 > Contact your AM to enable Studio and obtain your iOS SDK hash.
+
+### Why Quick-Start Custom UI?
+
+Campaigns are ranked by **eCPM**, so the highest-earning games appear first. Publishers who embed campaign cards alongside an Installed Games section see higher engagement and retention — users interact with games directly in your app's UI rather than switching to a separate offerwall.
+
+    ![Game shelf without promotion](/img/playtime-studio/integration/game-shelf-no-promotion.png)
+
+      Campaign Cards
+
+    ![Campaign detail view managed by adjoe](/img/playtime-studio/integration/detail-view-hero.png)
+
+      Detail View (managed by adjoe)
+
+    ![Installed apps section](/img/playtime-studio/integration/installed-app-completed.png)
+
+      Installed Games
+
+---
 
 ## Initialize the SDK
 
@@ -25,7 +41,7 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```swift
 import PlaytimeSDK
@@ -87,14 +103,18 @@ try await PlaytimeStudio.updateTosConsent(action: .accept)
 try await PlaytimeStudio.updateTosConsent(action: .withdraw)
 ```
 
-## Fetch SDK Campaigns
+## Get SDK Campaigns or Offer API Campaigns
 
 Build campaign cards from [SDK Models](sdk-models.md). For a full publisher-built experience,
 see the [Advanced Custom UI Visual Guide](custom-ui/visual-guide.md). Preserve the returned
 order and pass unmodified campaign objects to later SDK calls.
 
-Check SDK status, fetch campaigns, and configure the default impression immediately after
-retrieval. Send it when the entire card is visible in the viewport; the SDK handles deduplication.
+Fetch campaigns, render them as cards, report the default impression when visible, and open
+the managed detail view on tap.
+
+**Option A: Get Campaigns with the SDK**
+
+Check status first, then fetch campaigns:
 
 ```swift
 let status = try await Playtime.getStatus()
@@ -111,104 +131,57 @@ let response = try await PlaytimeStudio.getCampaigns(
     )
 )
 let campaigns = response.campaigns
-
-// Call this only after geometry measurement shows 100% visibility.
-guard let campaign = campaigns.first else { return }
-try await PlaytimeStudio.executeCampaignImpression(
-    campaign: campaign,
-    impressionType: .default
-)
+// Render the campaigns in this order.
 ```
 
-Measure each card and the scroll-view viewport with `GeometryReader`, calculate their
-intersection area, and send the impression only after the entire card is visible.
-
-### Render SDK campaign cards
-
-> **Note**
->
-> The SwiftUI samples on this page use `AsyncImage` (iOS 15) and `foregroundStyle` (iOS 17),
-> while the SDK supports iOS 14. For older deployment targets, use your own image loader and
-> `foregroundColor`.
+Measure each card and the scroll-view viewport with `GeometryReader` and calculate their
+intersection area. When the entire card is visible, invoke the tracking call once per campaign.
 
 ```swift
-import SwiftUI
-
-struct GameCardView: View {
-    let campaign: PlaytimeCampaign
-
-    private var hasPromotion: Bool {
-        guard let total = campaign.eventConfig?.totalCoinsPossible,
-              let original = campaign.eventConfig?.totalOriginalCoinsPossible else {
-            return false
-        }
-        return total > original
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            AsyncImage(url: URL(string: campaign.iconImage ?? "")) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Color.gray.opacity(0.3)
-            }
-            .frame(width: 160, height: 160)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-
-            if let total = campaign.eventConfig?.totalCoinsPossible {
-                HStack(spacing: 4) {
-                    if hasPromotion,
-                       let original = campaign.eventConfig?.totalOriginalCoinsPossible {
-                        Text("\(original)").strikethrough().foregroundStyle(.secondary)
-                    }
-                    Text("Up to \(total) Points")
-                }
-                .font(.caption)
-            }
-
-            Text(campaign.appName)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .lineLimit(2)
-        }
-        .frame(width: 160)
-        .onTapGesture {
-            Task {
-                try? await PlaytimeStudio.showCampaignDetails(campaign: campaign)
-            }
-        }
+func onCampaignFullyVisible(_ campaign: PlaytimeCampaign) async {
+    do {
+        try await PlaytimeStudio.executeCampaignImpression(
+            campaign: campaign,
+            impressionType: .default
+        )
+    } catch {
+        // Handle the error.
     }
 }
 ```
 
-`showCampaignDetails` opens the managed details flow and sends the engaged impression
-automatically. Do not send a duplicate engaged impression.
-
-### CampaignOptions and InstalledCampaignOptions
-
-| Parameter       | Type               | Required | Default   | Description                                                                                                          |
-| --------------- | ------------------ | -------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
-| `placement`     | `StudioPlacement`  | No       | `nil`     | Where campaigns are displayed. Use a predefined value or `.custom("value")`.                                         |
-| `category`      | `AppCategory`      | No       | `.gaming` | If omitted, the SDK uses the gaming category. Specify `.nonGaming` or `.both` to request another category selection. |
-| `displayFormat` | `DisplayFormat`    | No       | `nil`     | How campaigns are visually presented through your custom UI. Use a predefined value or `.custom("value")`.           |
-| `promotionTag`  | `String`           | No       | `nil`     | Tag for user-level promotions. See [User Level Promos](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/resources/user-level-promos).                           |
-| `metadata`      | `PlaytimeMetadata` | No       | `nil`     | Two optional free-form strings, `metadata1` and `metadata2`, that the SDK sends to adjoe with the campaign request.  |
-
-See [StudioPlacement, DisplayFormat, and AppCategory](../api-reference.md#option-values) for every predefined value and custom-value syntax. `PlaytimeMetadata` contains optional `metadata1` and `metadata2` strings returned in S2S payouts.
-
-## Fetch Offer API Campaigns
-
-Fetch and rank campaigns on your backend. Retain each offer's token and app ID when enriching
-it with `getOfferDetails`; those identifiers are required for both the qualifying impression
-and managed details flow. An SDK status check is not required for this retrieval path because
-the API handles eligibility.
+Open the managed campaign details when the user taps the card:
 
 ```swift
-import SwiftUI
+func onCampaignTapped(_ campaign: PlaytimeCampaign) async {
+    do {
+        try await PlaytimeStudio.showCampaignDetails(campaign: campaign)
+    } catch {
+        // Handle the error.
+    }
+}
+```
 
+For SwiftUI examples of campaign cards, see [Build the Components](custom-ui/build-components-ios.md).
+
+**Option B: Get Campaigns with the Offer API**
+
+Fetch campaigns from the Offer API on your backend. You can build cards directly from its
+response or call `getOfferDetails` to enrich them with SDK model data. In both cases, retain each
+offer's token and app ID and use the offer-specific tracking and managed-detail methods. Keep
+Offer API credentials on your server. An SDK status check is not needed for this route because
+the Offer API handles eligibility.
+
+**Integration Steps:**
+
+1. Fetch campaigns from the Offer API on your backend
+2. Retain `token` and `appID` while optionally enriching cards with `getOfferDetails`
+3. Call `executeOfferImpression(token:appID:)` when the entire card is visible in the viewport
+4. Call `showOfferDetails(token:appID:)` when a user taps a card
+
+```swift
 // Model decoded from your backend's Offer API response.
-struct OfferAPIItem: Identifiable {
-    let id = UUID()
+struct OfferAPIItem {
     let appID: String
     let appName: String
     let coins: Int
@@ -216,11 +189,9 @@ struct OfferAPIItem: Identifiable {
     let token: String
 }
 
-struct EnrichedOffer: Identifiable {
+struct EnrichedOffer {
     let offer: OfferAPIItem
     let campaign: PlaytimeCampaign
-
-    var id: UUID { offer.id }
 }
 
 let offers: [OfferAPIItem] = fetchRankedOffersFromBackend()
@@ -238,67 +209,95 @@ let enrichedOffers = response.campaigns.compactMap { campaign in
         EnrichedOffer(offer: offer, campaign: campaign)
     }
 }
+// Render SDK fields from campaign, but retain offer.token and offer.appID.
+```
 
-struct OfferCardView: View {
-    let item: EnrichedOffer
+The calls below are conceptual: connect them to a viewport observer that reports when the
+entire card is visible. Do not send the impression before that point.
 
-    private var offer: OfferAPIItem { item.offer }
+```swift
+func onOfferFullyVisible(_ offer: OfferAPIItem) async {
+    do {
+        try await PlaytimeStudio.executeOfferImpression(token: offer.token, appID: offer.appID)
+    } catch {
+        // Handle the error.
+    }
+}
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            AsyncImage(url: URL(string: item.campaign.iconImage ?? offer.iconURL)) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Color.gray.opacity(0.3)
-            }
-            .frame(width: 160, height: 160)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-
-            if let total = item.campaign.eventConfig?.totalCoinsPossible {
-                Text("Up to \(total) Points")
-                    .font(.caption)
-                    .fontWeight(.medium)
-            }
-
-            Text(item.campaign.appName)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .lineLimit(2)
-        }
-        .frame(width: 160)
-        .onTapGesture {
-            Task {
-                try? await PlaytimeStudio.showOfferDetails(
-                    token: offer.token,
-                    appID: offer.appID
-                )
-            }
-        }
+func onOfferTapped(_ offer: OfferAPIItem) async {
+    do {
+        try await PlaytimeStudio.showOfferDetails(token: offer.token, appID: offer.appID)
+    } catch {
+        // Handle the error.
     }
 }
 ```
 
-Use the containing scroll view's geometry to require full card visibility. At that threshold, call
-`executeOfferImpression(token: offer.token, appID: offer.appID)` once. Do not substitute
-`executeCampaignImpression` merely because `item.campaign` contains enriched display data.
+→ See the [Offer API](offer-api.md) page for REST API details.
 
-`showOfferDetails` sends the engaged impression automatically. Do not send a duplicate
-engaged impression. See the [Offer API](offer-api.md) for request and response details.
+The `.default` campaign impression, or `executeOfferImpression` for an Offer API card, must run
+after retrieval when the entire card is visible in the viewport. The SDK handles deduplication.
 
-## Show Installed Campaigns
+`showCampaignDetails` and `showOfferDetails` open managed details and report the
+`.engaged` impression automatically. Do not report a manual engaged impression for these flows.
 
-Fetch installed campaigns when you need their SDK models for an indicator, count, or preview.
-Open adjoe's managed installed-campaigns view when users want to return to active games and
-review their reward progress.
+### Campaign Card Fields
+
+Use these fields to build a campaign card like the ones above. Show a placeholder when an
+optional value is `nil`, and use your app's own currency name for rewards.
+
+| Card element                       | Field                                    | Type      | Notes                                                |
+| ---------------------------------- | ---------------------------------------- | --------- | ---------------------------------------------------- |
+| App icon                           | `iconImage`                              | `String?` | Show a placeholder when it is `nil`.                 |
+| App name                           | `appName`                                | `String`  |                                                      |
+| Reward ("Up to 1,683 Points")      | `eventConfig.totalCoinsPossible`         | `Int?`    | Already includes an active promotion.                |
+| Original reward (strikethrough)    | `eventConfig.totalOriginalCoinsPossible` | `Int?`    | Show only while a promotion is active.               |
+| Promotion badge ("2X Rewards")     | `promotion.boostFactor`                  | `Float?`  | Do not multiply the rewards by it again.             |
+| Promotion countdown ("1d 2h left") | `promotion.endTime`                      | `String?` | ISO 8601 timestamp.                                  |
+| Artwork for larger cards           | `image.landscape`                        | `String?` | Optional. Fall back to `iconImage` when it is `nil`. |
+
+For every campaign field, see [SDK Models](sdk-models.md).
+
+### Promotions
+
+    ![Game shelf without promotion](/img/playtime-studio/integration/game-shelf-no-promotion.png)
+
+      Without promotion
+
+    ![Game shelf with promotion showing strikethrough](/img/playtime-studio/integration/game-shelf-with-promotion.png)
+
+      With promotion (strikethrough rewards)
+
+When a promotion is active, compare the reward totals to show the original amount with a
+strikethrough. Promotion metadata belongs to `campaign.promotion`:
+
+- `campaign.eventConfig?.totalCoinsPossible` — Boosted reward amount (already multiplied)
+- `campaign.eventConfig?.totalOriginalCoinsPossible` — Original amount (show with strikethrough)
+- `campaign.promotion?.boostFactor` — Multiplier (e.g., 2 = double rewards)
+- `campaign.promotion?.endTime` — Promotion end timestamp
+
+### CampaignOptions and InstalledCampaignOptions
+
+| Parameter       | Type               | Required | Default   | Description                                                                                                          |
+| --------------- | ------------------ | -------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
+| `placement`     | `StudioPlacement`  | No       | `nil`     | Where campaigns are displayed. Use a predefined value or `.custom("value")`.                                         |
+| `category`      | `AppCategory`      | No       | `.gaming` | If omitted, the SDK uses the gaming category. Specify `.nonGaming` or `.both` to request another category selection. |
+| `displayFormat` | `DisplayFormat`    | No       | `nil`     | How campaigns are visually presented through your custom UI. Use a predefined value or `.custom("value")`.           |
+| `promotionTag`  | `String`           | No       | `nil`     | Tag for user-level promotions. See [User Level Promos](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/resources/user-level-promos).                           |
+| `metadata`      | `PlaytimeMetadata` | No       | `nil`     | Two optional free-form strings, `metadata1` and `metadata2`, that the SDK sends to adjoe with the campaign request.  |
+
+See [StudioPlacement, DisplayFormat, and AppCategory](../api-reference.md#option-values) for every predefined value and custom-value syntax. `PlaytimeMetadata` contains optional `metadata1` and `metadata2` strings returned in S2S payouts.
+
+## Open Installed Games
+
+Open adjoe's managed installed-campaigns view so users can see active games, progress, and
+rewards.
+
+Call `showInstalledCampaigns()` from your "My Games" or installed-games entry point.
+
+    ![Installed apps section](/img/playtime-studio/integration/installed-app-completed.png)
 
 ```swift
-import SwiftUI
-
-let response = try await PlaytimeStudio.getInstalledCampaigns(
-    options: InstalledCampaignOptions(category: .gaming)
-)
-let installedCampaigns = response.campaigns
-
 Button("My Games") {
     Task {
         try? await PlaytimeStudio.showInstalledCampaigns()
@@ -306,10 +305,17 @@ Button("My Games") {
 }
 ```
 
-Common installed-campaign fields are `status`, `appName`, `iconImage`, `isCompleted`,
-`eventConfig.totalCoinsCollected`, `eventConfig.totalCoinsPossible`, and
-`rewardingExpiresAt`. The managed view handles installed-campaign rendering and opening the
-installed apps.
+The managed view owns installed-campaign rendering and opening. If you additionally need a
+compact count or preview in your placement, `getInstalledCampaigns` is available; use
+`eventConfig.totalCoinsCollected` and `eventConfig.totalCoinsPossible` for totals, refresh on resume, and still route the
+main installed-games action to `showInstalledCampaigns`.
+
+```swift
+let response = try await PlaytimeStudio.getInstalledCampaigns(
+    options: InstalledCampaignOptions(category: .gaming)
+)
+let installedCampaigns = response.campaigns
+```
 
 ### InstalledCampaignOptions
 
@@ -356,16 +362,6 @@ do {
 | `.blocked`     | The user cannot receive campaigns                    |
 | `.vpnDetected` | Campaigns are unavailable while a VPN is detected    |
 | `.geoMismatch` | The user's location does not match the target region |
-
-## Teardown (Optional)
-
-Call teardown when the user logs out or Playtime is no longer needed.
-
-```swift
-try await Playtime.teardown()
-```
-
-After teardown, `initPlaytime` must complete again before any other SDK method is used.
 
 ## Set Up Server-to-Server Payouts
 

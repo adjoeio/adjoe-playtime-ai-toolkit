@@ -9,12 +9,30 @@ offer, and installed-campaign views. The v5 methods are asynchronous and report 
 > Playtime Studio is a premium feature available by agreement with your adjoe Account Manager.
 > Contact your AM to enable Studio and obtain separate Android and iOS SDK hashes.
 
+### Why Quick-Start Custom UI?
+
+Campaigns are ranked by **eCPM**, so the highest-earning games appear first. Publishers who embed campaign cards alongside an Installed Games section see higher engagement and retention — users interact with games directly in your app's UI rather than switching to a separate offerwall.
+
+    ![Game shelf without promotion](/img/playtime-studio/integration/game-shelf-no-promotion.png)
+
+      Campaign Cards
+
+    ![Campaign detail view managed by adjoe](/img/playtime-studio/integration/detail-view-hero.png)
+
+      Detail View (managed by adjoe)
+
+    ![Installed apps section](/img/playtime-studio/integration/installed-app-completed.png)
+
+      Installed Games
+
 Add the Studio namespace alongside the core namespace:
 
 ```csharp
 using io.adjoe.sdk;
 using io.adjoe.sdk.studio;
 ```
+
+---
 
 ## Initialize the SDK
 
@@ -36,7 +54,7 @@ complete.
 
 The backend records `uaNetwork`, `uaChannel`, and `uaCampaignName` independently. Each field can
 change from `null` to its first non-null value, but that recorded value cannot be cleared or
-replaced. Teardown and re-initialization do not reset it.
+replaced. Re-initialization does not reset it.
 
 ```csharp
 InitOptions options = new InitOptions()
@@ -127,47 +145,166 @@ Users without usage access can still receive other eligible campaign and reward 
 
 ## Get SDK Campaigns or Offer API Campaigns
 
-Build campaign cards from [SDK Models](sdk-models.md). For a full publisher-built
-experience, see the [Advanced Custom UI Visual Guide](custom-ui/visual-guide.md). Preserve
-the returned order and pass unmodified campaign objects to later SDK calls.
+Build campaign cards from [SDK Models](sdk-models.md). For a full publisher-built experience,
+see the [Advanced Custom UI Visual Guide](custom-ui/visual-guide.md). Preserve the returned
+order and pass unmodified campaign objects to later SDK calls.
 
-### SDK Campaigns
+Fetch campaigns, render them as cards, report the default impression when visible, and open
+the managed detail view on tap.
 
-Check availability, then fetch campaigns for your placement. Preserve the returned order.
+**Option A: Get Campaigns with the SDK**
+
+Check status first, then fetch campaigns:
 
 ```csharp
-CampaignOptions options = new CampaignOptions()
-    .SetPlacement(StudioPlacement.Navbar)
-    .SetCategory(AppCategory.GAMING);
-
-PlaytimeStudio.GetCampaigns(
-    options,
-    response =>
+Playtime.GetStatus(
+    status =>
     {
-        PlaytimeCampaign[] campaigns = response.Campaigns;
+        if (!status.Details.CampaignsAvailable)
+        {
+            // Do not render the placement.
+            return;
+        }
+
+        CampaignOptions options = new CampaignOptions()
+            .SetPlacement(StudioPlacement.Navbar)
+            .SetCategory(AppCategory.GAMING);
+
+        PlaytimeStudio.GetCampaigns(
+            options,
+            response =>
+            {
+                PlaytimeCampaign[] campaigns = response.Campaigns;
+                // Render the campaigns in this order.
+            },
+            error => Debug.Log(error.Message));
     },
     error => Debug.Log(error.Message));
 ```
 
-### Offer API Campaigns
-
-Select offers on your backend, then enrich their tokens with SDK models. Keep each Offer API
-token and app ID associated with its enriched campaign model. Keep Offer API credentials and
-server-side API tokens out of the app. An SDK campaign-availability check is not required for
-this route because the Offer API handles eligibility.
+When your viewport observer reports that the entire card is visible, invoke the tracking call
+once per campaign.
 
 ```csharp
+void OnCampaignFullyVisible(PlaytimeCampaign campaign)
+{
+    PlaytimeStudio.ExecuteCampaignImpression(
+        campaign,
+        PlaytimeImpressionType.DEFAULT,
+        () => Debug.Log("Impression recorded."),
+        error => Debug.Log(error.Message));
+}
+```
+
+Open the managed campaign details when the user taps the card:
+
+```csharp
+void OnCampaignTapped(PlaytimeCampaign campaign)
+{
+    PlaytimeStudio.ShowCampaignDetails(
+        campaign,
+        () => Debug.Log("Details shown."),
+        error => Debug.Log(error.Message));
+}
+```
+
+**Option B: Get Campaigns with the Offer API**
+
+Fetch campaigns from the Offer API on your backend. You can build cards directly from its
+response or call `GetOfferDetails` to enrich them with SDK model data. In both cases, retain each
+offer's token and app ID and use the offer-specific tracking and managed-detail methods. Keep
+Offer API credentials on your server. An SDK status check is not needed for this route because
+the Offer API handles eligibility.
+
+**Integration Steps:**
+
+1. Fetch campaigns from the Offer API on your backend
+2. Retain `token` and `appId` while optionally enriching cards with `GetOfferDetails`
+3. Call `ExecuteOfferImpression` when the entire card is visible in the viewport
+4. Call `ShowOfferDetails` when a user taps a card
+
+```csharp
+// Offer tokens and app IDs selected on your backend.
+CampaignOptions options = new CampaignOptions().SetCategory(AppCategory.GAMING);
+
 PlaytimeStudio.GetOfferDetails(
     new[] { "token_from_offer_api" },
     options,
     response =>
     {
         PlaytimeCampaign[] campaigns = response.Campaigns;
+        // Match each campaign to its offer by token. Keep the offer's token and app ID.
     },
     error => Debug.Log(error.Message));
 ```
 
-See [Offer API](offer-api.md) for the server-side request and token flow.
+The calls below are conceptual: connect them to a viewport observer that reports when the
+entire card is visible. Do not send the impression before that point.
+
+```csharp
+void OnOfferFullyVisible(string token, string appId)
+{
+    PlaytimeStudio.ExecuteOfferImpression(
+        token,
+        appId,
+        () => Debug.Log("Impression recorded."),
+        error => Debug.Log(error.Message));
+}
+
+void OnOfferTapped(string token, string appId)
+{
+    PlaytimeStudio.ShowOfferDetails(
+        token,
+        appId,
+        () => Debug.Log("Details shown."),
+        error => Debug.Log(error.Message));
+}
+```
+
+→ See the [Offer API](offer-api.md) page for REST API details.
+
+The `PlaytimeImpressionType.DEFAULT` campaign impression, or `ExecuteOfferImpression` for an Offer API card, must run
+after retrieval when the entire card is visible in the viewport. The SDK handles deduplication.
+
+`ShowCampaignDetails` and `ShowOfferDetails` open managed details and report the
+`ENGAGED` impression automatically. Do not report a manual engaged impression for these flows.
+
+### Campaign Card Fields
+
+Use these fields to build a campaign card like the ones above. Show a placeholder when an
+optional value is `null`, and use your app's own currency name for rewards.
+
+| Card element                       | Field                                    | Type      | Notes                                                 |
+| ---------------------------------- | ---------------------------------------- | --------- | ----------------------------------------------------- |
+| App icon                           | `IconImage`                              | `string?` | Show a placeholder when it is `null`.                 |
+| App name                           | `AppName`                                | `string`  |                                                       |
+| Reward ("Up to 1,683 Points")      | `EventConfig.TotalCoinsPossible`         | `int?`    | Already includes an active promotion.                 |
+| Original reward (strikethrough)    | `EventConfig.TotalOriginalCoinsPossible` | `int?`    | Show only while a promotion is active.                |
+| Promotion badge ("2X Rewards")     | `Promotion.BoostFactor`                  | `float?`  | Do not multiply the rewards by it again.              |
+| Promotion countdown ("1d 2h left") | `Promotion.EndTime`                      | `string?` | ISO 8601 timestamp.                                   |
+| Artwork for larger cards           | `Image.Landscape`                        | `string?` | Optional. Fall back to `IconImage` when it is `null`. |
+
+For every campaign field, see [SDK Models](sdk-models.md).
+
+### Promotions
+
+    ![Game shelf without promotion](/img/playtime-studio/integration/game-shelf-no-promotion.png)
+
+      Without promotion
+
+    ![Game shelf with promotion showing strikethrough](/img/playtime-studio/integration/game-shelf-with-promotion.png)
+
+      With promotion (strikethrough rewards)
+
+When a promotion is active, compare the reward totals to show the original amount with a
+strikethrough. Promotion metadata belongs to `campaign.promotion`:
+
+- `campaign.EventConfig?.TotalCoinsPossible` — Boosted reward amount (already multiplied)
+- `campaign.EventConfig?.TotalOriginalCoinsPossible` — Original amount (show with strikethrough)
+- `campaign.Promotion?.BoostFactor` — Multiplier (e.g., 2 = double rewards)
+- `campaign.Promotion?.EndTime` — Promotion end timestamp
+
+### CampaignOptions and InstalledCampaignOptions
 
 ### CampaignOptions
 
@@ -182,57 +319,25 @@ Build `CampaignOptions` with the fluent setters. All fields are optional.
 
 See [StudioPlacement, DisplayFormat, and AppCategory](../api-reference.md#option-values) for every predefined value. Any other value passed through `Custom` is treated as custom.
 
-## Track the Qualifying Default View
+## Open Installed Games
 
-After retrieval, report a default impression when the entire campaign card is visible in the
-viewport. The SDK handles deduplication. This view qualifies the later store interaction.
+Open adjoe's managed installed-campaigns view so users can see active games, progress, and
+rewards.
 
-For a campaign selected by the SDK and returned by `GetCampaigns`:
+Call `ShowInstalledCampaigns()` from your "My Games" or installed-games entry point.
+
+    ![Installed apps section](/img/playtime-studio/integration/installed-app-completed.png)
 
 ```csharp
-PlaytimeStudio.ExecuteCampaignImpression(
-    campaign,
-    PlaytimeImpressionType.DEFAULT,
-    () => Debug.Log("Impression recorded."),
+PlaytimeStudio.ShowInstalledCampaigns(
+    () => Debug.Log("Installed view shown."),
     error => Debug.Log(error.Message));
 ```
 
-For a campaign selected by the Offer API, including one enriched by `GetOfferDetails`:
-
-```csharp
-PlaytimeStudio.ExecuteOfferImpression(
-    "token_from_offer_api",
-    "app_id_from_offer_api",
-    () => Debug.Log("Impression recorded."),
-    error => Debug.Log(error.Message));
-```
-
-## Open Managed Campaign or Offer Details
-
-Open adjoe's managed details when the user selects a visible card:
-
-```csharp
-// Campaign selected by the SDK:
-PlaytimeStudio.ShowCampaignDetails(
-    campaign,
-    () => Debug.Log("Details shown."),
-    error => Debug.Log(error.Message));
-
-// Retained identifiers for a campaign selected by the Offer API:
-PlaytimeStudio.ShowOfferDetails(
-    "token_from_offer_api",
-    "app_id_from_offer_api",
-    () => Debug.Log("Details shown."),
-    error => Debug.Log(error.Message));
-```
-
-These managed details flows report the engaged impression automatically. Do not send a
-manual engaged impression when opening them.
-
-## Get Installed Campaigns and Open the Managed View
-
-Fetch installed campaigns to render a compact in-progress placement. Refresh after the app
-returns from the store and whenever the view regains focus so reward progress is current.
+The managed view owns installed-campaign rendering and opening. If you additionally need a
+compact count or preview in your placement, `GetInstalledCampaigns` is available; use
+`EventConfig.TotalCoinsCollected` and `EventConfig.TotalCoinsPossible` for totals, refresh on resume, and still route the
+main installed-games action to `ShowInstalledCampaigns`.
 
 ```csharp
 InstalledCampaignOptions installedOptions = new InstalledCampaignOptions()
@@ -245,15 +350,7 @@ PlaytimeStudio.GetInstalledCampaigns(
         PlaytimeCampaign[] installedCampaigns = response.Campaigns;
     },
     error => Debug.Log(error.Message));
-
-PlaytimeStudio.ShowInstalledCampaigns(
-    () => Debug.Log("Installed view shown."),
-    error => Debug.Log(error.Message));
 ```
-
-Use [SDK Models](sdk-models.md) for installed status, completed rewards, reward totals,
-expiration, and milestone fields. The managed installed-campaign view handles the full
-progress experience.
 
 ### InstalledCampaignOptions
 
@@ -354,25 +451,6 @@ void OnError(PlaytimeException error)
     Debug.Log($"{error.ErrorType} {error.Code} {error.Message}");
 }
 ```
-
-## Teardown
-
-```csharp
-Playtime.Teardown(
-    () => Debug.Log("Teardown complete."),
-    error => Debug.Log(error.Message));
-```
-
-Use `teardown()` to deinitialize the SDK and release all internal resources. Call this when the user logs out or when Playtime is no longer needed in the current session.
-
-> **Warning**
->
-> After calling `teardown()`, you must call `initPlaytime` again before using any other SDK method.
-> Teardown does not replace UA values already recorded by the backend.
-
-On Android, campaign operations resolve current campaign objects through an internal cache
-keyed by `campaignUUID`. Do not construct campaign objects manually or reuse stale objects
-after teardown; initialize again and fetch fresh campaigns.
 
 ## Set Up Server-to-Server Payouts
 
