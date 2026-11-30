@@ -303,7 +303,7 @@ Full method signatures and type documentation:
 
 *
 
-  [Android SDK Reference](https://playtime-api-reference.adjoe.io/monetize/android/5.1.3/basic/index.html)
+  [Android SDK Reference](https://playtime-api-reference.adjoe.io/monetize/android/5.1.5/basic/index.html)
 
 ## Verification Checklist
 

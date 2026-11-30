@@ -18,7 +18,7 @@ React Native package is a native module that wraps the Android and iOS Playtime 
 
 ## Check Requirements
 
-- React Native wrapper version 5.1.3
+- React Native wrapper version 5.1.5
 - React Native 0.76 or later with Android and iOS native projects
 - Node.js and the React Native toolchain configured for both platforms
 - Android API 21+ and targetSdk 35
@@ -33,7 +33,7 @@ Add the v5 React Native bridge to your project's `package.json`:
 ```json
 {
   "dependencies": {
-    "react-native-adjoe-sdk": "https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.3"
+    "react-native-adjoe-sdk": "https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.5"
   }
 }
 ```
@@ -41,8 +41,8 @@ Add the v5 React Native bridge to your project's `package.json`:
 Alternatively, install it with your package manager:
 
 ```bash
-npm install --save https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.3
-yarn add https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.3
+npm install --save https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.5
+yarn add https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.5
 ```
 
 The v5 package requires React Native 0.76 or later and uses React Native autolinking.
@@ -75,7 +75,7 @@ Add the native Android SDK to `android/app/build.gradle` or
 
 ```kotlin
 dependencies {
-    implementation("io.adjoe:adjoe-sdk-android:5.1.3")
+    implementation("io.adjoe:adjoe-sdk-android:5.1.5")
 }
 ```
 
@@ -93,7 +93,7 @@ platform :ios, '14.0'
 
 target 'MyApp' do
   use_frameworks!
-  pod 'PlaytimeSDK', '5.1.3'
+  pod 'PlaytimeSDK', '5.1.5'
 end
 ```
 
@@ -136,8 +136,8 @@ Verify the native setup before continuing:
 
 1. Confirm that `react-native-adjoe-sdk` resolves from JavaScript or TypeScript.
 2. Confirm that Android uses API 21 or later, targets API 35, and resolves
-   `io.adjoe:adjoe-sdk-android:5.1.3`.
-3. Confirm that iOS resolves `PlaytimeSDK` 5.1.3 and opens from the generated
+   `io.adjoe:adjoe-sdk-android:5.1.5`.
+3. Confirm that iOS resolves `PlaytimeSDK` 5.1.5 and opens from the generated
    `.xcworkspace`.
 4. Confirm that the Android build uses only the Android SDK hash and the iOS build uses
    only the iOS SDK hash.

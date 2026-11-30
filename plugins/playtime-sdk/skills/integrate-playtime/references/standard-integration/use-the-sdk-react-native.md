@@ -12,7 +12,7 @@ handle rejected promises.
 > [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
 
 Import the types and constants from the package. The declarations shipped with
-`react-native-adjoe-sdk@5.1.3` are the source of truth.
+`react-native-adjoe-sdk@5.1.5` are the source of truth.
 
 ## Initialize the SDK
 

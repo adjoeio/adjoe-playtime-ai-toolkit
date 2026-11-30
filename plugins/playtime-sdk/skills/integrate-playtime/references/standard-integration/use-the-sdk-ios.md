@@ -276,7 +276,7 @@ Full method signatures and type documentation:
 
 *
 
-  [iOS SDK Reference](https://playtime-api-reference.adjoe.io/monetize/ios/5.1.3/index.html)
+  [iOS SDK Reference](https://playtime-api-reference.adjoe.io/monetize/ios/5.1.5/index.html)
 
 ## Verification Checklist
 

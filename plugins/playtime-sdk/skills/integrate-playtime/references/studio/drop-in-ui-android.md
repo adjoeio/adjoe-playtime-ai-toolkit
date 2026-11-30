@@ -263,5 +263,5 @@ fetch, or parse a local configuration file.
 
 ## API Reference
 
-See the [Android Studio SDK reference](https://playtime-api-reference.adjoe.io/monetize/android/5.1.3/studio/index.html)
+See the [Android Studio SDK reference](https://playtime-api-reference.adjoe.io/monetize/android/5.1.5/studio/index.html)
 for all experimental Drop-In UI types and method signatures.

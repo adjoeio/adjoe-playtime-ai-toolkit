@@ -12,7 +12,7 @@ catalog. The v5 methods are asynchronous and report their result through `onSucc
 > [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
 
 Add the namespace to each C# script that uses the SDK. The public API shipped with the
-Unity wrapper at 5.1.3 is the source of truth.
+Unity wrapper at 5.1.5 is the source of truth.
 
 ```csharp
 using io.adjoe.sdk;
