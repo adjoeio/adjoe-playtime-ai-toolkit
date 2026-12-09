@@ -57,17 +57,17 @@ do {
 
 ### InitOptions Parameters
 
-| Parameter        | Type                  | Required | Default       | Description                                                                                                                                                                                                                                                                                      |
-| ---------------- | --------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sdkHash`        | `String`              | Yes      | —             | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                           |
-| `userId`         | `String`              | No       | `null`/`nil`  | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns. It is also required before displaying the Catalog. Generate and persist an ID for anonymous users. |
-| `userProfile`    | `PlaytimeUserProfile` | No       | `null`/`nil`  | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                     |
-| `extensions`     | `PlaytimeExtensions`  | No       | `null`/`nil`  | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                 |
-| `language`       | `String`              | No       | Device locale | ISO 639-1 language code that overrides the device language for SDK content.                                                                                                                                                                                                                      |
-| `uaNetwork`      | `String`              | No       | `null`/`nil`  | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                            |
-| `uaChannel`      | `String`              | No       | `null`/`nil`  | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                       |
-| `uaCampaignName` | `String`              | No       | `null`/`nil`  | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule. v4 `uaSubPublisherCleartext` has no v5 replacement.                                                                            |
-| `country`        | `String`              | No       | `null`/`nil`  | ISO 3166-1 alpha-2 code used to map a user to a reward currency. Use only for multiple cash currencies. The SDK trims and uppercases it. It can be set only once per user and does not override device location.                                                                                 |
+| Parameter        | Type                  | Required | Default       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------- | --------------------- | -------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sdkHash`        | `String`              | Yes      | —             | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                                                                                                                                                                        |
+| `userId`         | `String`              | No       | `null`/`nil`  | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns. It is also required before displaying the Catalog. Generate and persist an ID for anonymous users. Must be a valid UTF-8 string. IDs in other encodings (for example Latin-1) or with invalid characters can cause issues with rewarding users. |
+| `userProfile`    | `PlaytimeUserProfile` | No       | `null`/`nil`  | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `extensions`     | `PlaytimeExtensions`  | No       | `null`/`nil`  | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                              |
+| `language`       | `String`              | No       | Device locale | ISO 639-1 language code that overrides the device language for SDK content.                                                                                                                                                                                                                                                                                                                                                                   |
+| `uaNetwork`      | `String`              | No       | `null`/`nil`  | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                                                                                                                                                                         |
+| `uaChannel`      | `String`              | No       | `null`/`nil`  | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                                                                                                                                                                    |
+| `uaCampaignName` | `String`              | No       | `null`/`nil`  | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule. v4 `uaSubPublisherCleartext` has no v5 replacement.                                                                                                                                                                                                                         |
+| `country`        | `String`              | No       | `null`/`nil`  | ISO 3166-1 alpha-2 code used to map a user to a reward currency. Use only for multiple cash currencies. The SDK trims and uppercases it. It can be set only once per user and does not override device location.                                                                                                                                                                                                                              |
 
 ### PlaytimeUserProfile fields
 
@@ -126,19 +126,42 @@ Check `campaignsAvailable` before showing the catalog. If campaigns are unavaila
 
 ## Record the Placement Impression
 
-Call `executeImpressionEvent` every time the button or placement that opens the catalog becomes visible. Await it before `showCatalog` so the local impression record is available before the catalog checks it. Analytics delivery remains fire-and-forget, so this does not add network delay.
+Call `executeImpressionEvent` every time the button or placement that opens the catalog becomes visible, for example in `viewDidAppear` or SwiftUI `.onAppear`. Analytics delivery is fire-and-forget, so this does not add network delay.
 
 This required step records how many users see the catalog entry point so you can measure conversion from placement views to catalog opens. Pass the predefined `CatalogPlacement` that describes the entry point, or use `.custom("value")` when none applies.
 
 ```swift
-try await Playtime.executeImpressionEvent(catalogPlacement: .navbar)
+override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    // The catalog entry point is now visible.
+    Task {
+        try? await Playtime.executeImpressionEvent(catalogPlacement: .navbar)
+    }
+}
 ```
 
-The method returns after recording the impression locally and does not wait for analytics delivery. `showCatalog` fails if `executeImpressionEvent` has not been called within the previous 30 minutes. The placement passed here and the placement in `CatalogOptions` are independent and do not need to match.
+> **Warning**
+>
+> Record the impression when the entry point is shown, not when it is tapped
+>
+> Call `executeImpressionEvent` when the button, banner or tab that opens the catalog appears on
+> screen. Do not call it in the tap handler right before `showCatalog`. Impressions count how many
+> users see the entry point. Recording them on tap makes your placement views equal your catalog
+> opens and hides the real conversion rate.
+
+You do not need to wait for the impression to finish before the user can tap the entry point. If
+the impression has not been recorded yet when you call `showCatalog`, the catalog opens with a
+loading screen and shows its content once the impression is recorded.
+
+Each impression stays valid for 30 minutes. Call `executeImpressionEvent` again every time the
+entry point is shown, for example when the user returns to the screen. If no impression was
+recorded in the last 30 minutes and none arrives, `showCatalog` fails.
+
+The method returns after recording the impression locally and does not wait for analytics delivery. The placement passed here and the placement in `CatalogOptions` are independent and do not need to match.
 
 ## Show the Catalog
 
-`showCatalog` displays the adjoe offerwall UI. It accepts optional `CatalogOptions` for placement and category filtering.
+`showCatalog` displays the adjoe offerwall UI. Call it when the user taps the catalog entry point. It accepts optional `CatalogOptions` for placement and category filtering.
 
 > **Info**
 >
@@ -147,16 +170,20 @@ The method returns after recording the impression locally and does not wait for 
 > `userId` must be set in `InitOptions` before calling `showCatalog`. If you initialize at app start without a userId (e.g., before login), you must call `initPlaytime` again with the userId once it's available.
 
 ```swift
-let catalogOptions = CatalogOptions(
-    placement: .navbar
-)
+@IBAction func catalogButtonTapped(_ sender: UIButton) {
+    let catalogOptions = CatalogOptions(
+        placement: .navbar
+    )
 
-do {
-    try await Playtime.showCatalog(catalogOptions: catalogOptions)
-} catch let error as PlaytimeException {
-    // Handle error
-} catch {
-    // Any other error
+    Task {
+        do {
+            try await Playtime.showCatalog(catalogOptions: catalogOptions)
+        } catch let error as PlaytimeException {
+            // Handle error
+        } catch {
+            // Any other error
+        }
+    }
 }
 ```
 
@@ -239,34 +266,53 @@ Finally, set up [Server-to-Server (S2S) payouts](https://test-docs.adjoe.zone/re
 ## Complete Example
 
 ```swift
+import SwiftUI
 import PlaytimeSDK
 
-// 1. Initialize
-let options = InitOptions(
-    sdkHash: "YOUR_SDK_HASH",
-    userId: "user_123"
-)
+struct RewardsView: View {
+    @State private var isReady = false
 
-do {
-    try await Playtime.initPlaytime(options: options)
+    var body: some View {
+        Button("Open rewards") {
+            // 4. Open the catalog when the user taps the entry point
+            Task {
+                do {
+                    try await Playtime.showCatalog(
+                        catalogOptions: CatalogOptions(placement: .navbar)
+                    )
+                } catch let error as PlaytimeException {
+                    print("Error: \(error.message), retryable: \(error.isRetryable)")
+                } catch {
+                    // Any other error
+                }
+            }
+        }
+        .disabled(!isReady)
+        .task {
+            // 1. Initialize (ideally at app launch)
+            do {
+                try await Playtime.initPlaytime(
+                    options: InitOptions(sdkHash: "YOUR_SDK_HASH", userId: "user_123")
+                )
 
-    // 2. Check status
-    let status = try await Playtime.getStatus()
-
-    if status.details.campaignsAvailable {
-        // 3. Record the impression when the catalog entry point becomes visible
-        try await Playtime.executeImpressionEvent(catalogPlacement: .navbar)
-
-        // 4. The local record is ready; analytics delivery remains asynchronous
-        try await Playtime.showCatalog(
-            catalogOptions: CatalogOptions(placement: .navbar)
-        )
+                // 2. Check status
+                let status = try await Playtime.getStatus()
+                isReady = status.details.campaignsAvailable
+                if isReady {
+                    try await Playtime.executeImpressionEvent(catalogPlacement: .navbar)
+                }
+            } catch {
+                // Handle error
+            }
+        }
+        .onAppear {
+            // 3. Record the impression every time the entry point is shown again
+            guard isReady else { return }
+            Task {
+                try? await Playtime.executeImpressionEvent(catalogPlacement: .navbar)
+            }
+        }
     }
-} catch let error as PlaytimeException {
-    // Handle error
-    print("Error: \(error.message), retryable: \(error.isRetryable)")
-} catch {
-    // Any other error
 }
 ```
 
@@ -276,7 +322,7 @@ Full method signatures and type documentation:
 
 *
 
-  [iOS SDK Reference](https://playtime-api-reference.adjoe.io/monetize/ios/5.1.5/index.html)
+  [iOS SDK Reference](https://playtime-api-reference.adjoe.io/monetize/ios/5.1.6/index.html)
 
 ## Verification Checklist
 
@@ -288,10 +334,10 @@ Full method signatures and type documentation:
    Confirm status reports that campaigns are available.
 3.
 
-   Record the placement impression whenever the entry point becomes visible.
+   Record the placement impression whenever the entry point becomes visible, not when it is tapped.
 4.
 
-   Open the catalog only after the local impression succeeds.
+   Open the catalog from the tap handler of the entry point.
 5.
 
    Handle structured errors and retry only retryable failures.
@@ -299,9 +345,9 @@ Full method signatures and type documentation:
 
    Test initialization, status, impression recording, and catalog presentation on a physical device.
 
-## Health-check event at app start (Optional)
+## Health-check event (Optional)
 
-At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers, even if you have not initialized it yet. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day on app start. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent before initialization**, add the following to your app's `Info.plist`:
+The Playtime SDK sends a lightweight health-check event to adjoe's servers. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent**, add the following to your app's `Info.plist`:
 
 Info.plist
 

@@ -33,6 +33,7 @@ wait for successful completion before using another SDK method.
 
 ```kotlin
 Playtime.initPlaytime(
+    applicationContext,
     InitOptions(sdkHash = sdkHash, userId = externalUserId),
     object : PlaytimeInitListener {
         override fun onSuccess() {
@@ -45,6 +46,17 @@ Playtime.initPlaytime(
     },
 )
 ```
+
+> **Note: Which initialization method to use**
+>
+> Use `Playtime.initPlaytime(context, options, listener)`, available starting with version 5.1.6. It
+> works whether or not `PlaytimeInitProvider` is enabled. You can pass any context, such as your
+> `Application` or an `Activity`. The SDK keeps only the application context.
+>
+> `Playtime.initPlaytime(options, listener)` is still supported, but it works only while
+> `PlaytimeInitProvider` is enabled, which is the default. If you
+> [disable the provider](../standard-integration/use-the-sdk-android.md#disable-playtimeinitprovider),
+> it fails with `PlaytimeException.MISSING_APPLICATION_CONTEXT`.
 
 ## Record TOS Consent
 
@@ -263,5 +275,5 @@ fetch, or parse a local configuration file.
 
 ## API Reference
 
-See the [Android Studio SDK reference](https://playtime-api-reference.adjoe.io/monetize/android/5.1.5/studio/index.html)
+See the [Android Studio SDK reference](https://playtime-api-reference.adjoe.io/monetize/android/5.1.6/studio/index.html)
 for all experimental Drop-In UI types and method signatures.

@@ -46,19 +46,26 @@ Playtime.setPlaytimeOptions(options, listener)
 
 ```kotlin
 Playtime.initPlaytime(
+    applicationContext,
     InitOptions(sdkHash = "YOUR_SDK_HASH", userId = "user123", country = "DE"),
     listener
 )
 ```
 
+> **Note: Which initialization method to use**
+>
+> Use `Playtime.initPlaytime(context, options, listener)`, available starting with version 5.1.6. It
+> works whether or not `PlaytimeInitProvider` is enabled. You can pass any context, such as your
+> `Application` or an `Activity`. The SDK keeps only the application context.
+>
+> `Playtime.initPlaytime(options, listener)` is still supported, but it works only while
+> `PlaytimeInitProvider` is enabled, which is the default. If you
+> [disable the provider](https://test-docs.adjoe.zone/rewarded-solutions/sdks/standard-integration/use-the-sdk-android/#disable-playtimeinitprovider),
+> it fails with `PlaytimeException.MISSING_APPLICATION_CONTEXT`.
+
 > **Info**
 >
-> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
-> even if you have not initialized it yet. It is used to monitor the technical performance
-> of the SDK. It is sent at most once per device per day on app start. It contains no
-> personal data from the device and does not create a Playtime user entity on the backend.
-> **If you do not want this event to be sent before initialization**, add the following
-> inside `<application>` in your `AndroidManifest.xml`:
+> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers, even if you have not initialized it yet. If you [disable `PlaytimeInitProvider`](https://test-docs.adjoe.zone/rewarded-solutions/sdks/studio/build-your-ui/custom-ui/use-sdk-android/#disable-playtimeinitprovider), the event is sent only when you initialize the SDK. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent**, add the following inside `<application>` in your `AndroidManifest.xml`:
 >
 > ```xml title="AndroidManifest.xml"
 > <meta-data
@@ -104,6 +111,7 @@ PlaytimeStudio.getCampaigns(context, options, listener)
 
 ```kotlin
 Playtime.initPlaytime(
+    applicationContext,
     InitOptions(sdkHash = "YOUR_SDK_HASH", userId = "user123"),
     initListener
 )
@@ -299,17 +307,17 @@ the minimal migration examples.
 
 ### InitOptions
 
-| Parameter        | Type                  | Required | Default       | Description                                                                                                                                                                                                                                                                                      |
-| ---------------- | --------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sdkHash`        | `String`              | Yes      | —             | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                           |
-| `userId`         | `String`              | No       | `null`/`nil`  | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns. It is also required before displaying the Catalog. Generate and persist an ID for anonymous users. |
-| `userProfile`    | `PlaytimeUserProfile` | No       | `null`/`nil`  | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                     |
-| `extensions`     | `PlaytimeExtensions`  | No       | `null`/`nil`  | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                 |
-| `language`       | `String`              | No       | Device locale | ISO 639-1 language code that overrides the device language for SDK content.                                                                                                                                                                                                                      |
-| `uaNetwork`      | `String`              | No       | `null`/`nil`  | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                            |
-| `uaChannel`      | `String`              | No       | `null`/`nil`  | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                       |
-| `uaCampaignName` | `String`              | No       | `null`/`nil`  | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule. v4 `uaSubPublisherCleartext` has no v5 replacement.                                                                            |
-| `country`        | `String`              | No       | `null`/`nil`  | ISO 3166-1 alpha-2 code used to map a user to a reward currency. Use only for multiple cash currencies. The SDK trims and uppercases it. It can be set only once per user and does not override device location.                                                                                 |
+| Parameter        | Type                  | Required | Default       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------- | --------------------- | -------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sdkHash`        | `String`              | Yes      | —             | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                                                                                                                                                                        |
+| `userId`         | `String`              | No       | `null`/`nil`  | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns. It is also required before displaying the Catalog. Generate and persist an ID for anonymous users. Must be a valid UTF-8 string. IDs in other encodings (for example Latin-1) or with invalid characters can cause issues with rewarding users. |
+| `userProfile`    | `PlaytimeUserProfile` | No       | `null`/`nil`  | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `extensions`     | `PlaytimeExtensions`  | No       | `null`/`nil`  | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                              |
+| `language`       | `String`              | No       | Device locale | ISO 639-1 language code that overrides the device language for SDK content.                                                                                                                                                                                                                                                                                                                                                                   |
+| `uaNetwork`      | `String`              | No       | `null`/`nil`  | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                                                                                                                                                                         |
+| `uaChannel`      | `String`              | No       | `null`/`nil`  | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                                                                                                                                                                    |
+| `uaCampaignName` | `String`              | No       | `null`/`nil`  | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule. v4 `uaSubPublisherCleartext` has no v5 replacement.                                                                                                                                                                                                                         |
+| `country`        | `String`              | No       | `null`/`nil`  | ISO 3166-1 alpha-2 code used to map a user to a reward currency. Use only for multiple cash currencies. The SDK trims and uppercases it. It can be set only once per user and does not override device location.                                                                                                                                                                                                                              |
 
 ### PlaytimeUserProfile fields
 

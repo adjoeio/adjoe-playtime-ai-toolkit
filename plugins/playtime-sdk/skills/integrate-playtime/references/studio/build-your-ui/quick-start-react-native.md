@@ -50,7 +50,7 @@ change from `null` to its first non-null value, but that recorded value cannot b
 replaced. Re-initialization does not reset it.
 
 ```tsx
-import Playtime, { PlaytimeStudio } from 'react-native-adjoe-sdk';
+import Playtime, { PlaytimeStudio } from '@adjoe/react-native-adjoe-sdk';
 
 await Playtime.initPlaytime({
   sdkHash: 'YOUR_PLATFORM_SDK_HASH',
@@ -60,17 +60,17 @@ await Playtime.initPlaytime({
 
 ### InitOptions parameters
 
-| Parameter        | Type                  | Required | Default       | Description                                                                                                                                                                                                                                                                                      |
-| ---------------- | --------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sdkHash`        | `String`              | Yes      | —             | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                           |
-| `userId`         | `String`              | No       | `null`/`nil`  | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns. It is also required before displaying the Catalog. Generate and persist an ID for anonymous users. |
-| `userProfile`    | `PlaytimeUserProfile` | No       | `null`/`nil`  | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                     |
-| `extensions`     | `PlaytimeExtensions`  | No       | `null`/`nil`  | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                 |
-| `language`       | `String`              | No       | Device locale | ISO 639-1 language code that overrides the device language for SDK content.                                                                                                                                                                                                                      |
-| `uaNetwork`      | `String`              | No       | `null`/`nil`  | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                            |
-| `uaChannel`      | `String`              | No       | `null`/`nil`  | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                       |
-| `uaCampaignName` | `String`              | No       | `null`/`nil`  | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule. v4 `uaSubPublisherCleartext` has no v5 replacement.                                                                            |
-| `country`        | `String`              | No       | `null`/`nil`  | ISO 3166-1 alpha-2 code used to map a user to a reward currency. Use only for multiple cash currencies. The SDK trims and uppercases it. It can be set only once per user and does not override device location.                                                                                 |
+| Parameter        | Type                  | Required | Default       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------- | --------------------- | -------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sdkHash`        | `String`              | Yes      | —             | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                                                                                                                                                                        |
+| `userId`         | `String`              | No       | `null`/`nil`  | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns. It is also required before displaying the Catalog. Generate and persist an ID for anonymous users. Must be a valid UTF-8 string. IDs in other encodings (for example Latin-1) or with invalid characters can cause issues with rewarding users. |
+| `userProfile`    | `PlaytimeUserProfile` | No       | `null`/`nil`  | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `extensions`     | `PlaytimeExtensions`  | No       | `null`/`nil`  | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                              |
+| `language`       | `String`              | No       | Device locale | ISO 639-1 language code that overrides the device language for SDK content.                                                                                                                                                                                                                                                                                                                                                                   |
+| `uaNetwork`      | `String`              | No       | `null`/`nil`  | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                                                                                                                                                                         |
+| `uaChannel`      | `String`              | No       | `null`/`nil`  | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                                                                                                                                                                    |
+| `uaCampaignName` | `String`              | No       | `null`/`nil`  | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule. v4 `uaSubPublisherCleartext` has no v5 replacement.                                                                                                                                                                                                                         |
+| `country`        | `String`              | No       | `null`/`nil`  | ISO 3166-1 alpha-2 code used to map a user to a reward currency. Use only for multiple cash currencies. The SDK trims and uppercases it. It can be set only once per user and does not override device location.                                                                                                                                                                                                                              |
 
 ### PlaytimeUserProfile fields
 
@@ -96,7 +96,7 @@ automatically. Campaigns remain unavailable until you report the user's acceptan
 method.
 
 ```tsx
-import { TosConsentAction } from 'react-native-adjoe-sdk';
+import { TosConsentAction } from '@adjoe/react-native-adjoe-sdk';
 
 await PlaytimeStudio.updateTosConsent(TosConsentAction.ACCEPT);
 
@@ -141,7 +141,7 @@ import {
   AppCategory,
   StudioPlacement,
   type CampaignOptions,
-} from 'react-native-adjoe-sdk';
+} from '@adjoe/react-native-adjoe-sdk';
 
 const status = await Playtime.getStatus();
 if (!status.details.campaignsAvailable) {
@@ -162,7 +162,10 @@ When your viewport observer reports that the entire card is visible, invoke the 
 once per campaign.
 
 ```tsx
-import { PlaytimeImpressionType, type PlaytimeCampaign } from 'react-native-adjoe-sdk';
+import {
+  PlaytimeImpressionType,
+  type PlaytimeCampaign,
+} from '@adjoe/react-native-adjoe-sdk';
 
 async function onCampaignFullyVisible(campaign: PlaytimeCampaign) {
   await PlaytimeStudio.executeCampaignImpression(
@@ -363,7 +366,7 @@ All SDK methods return Promises and can reject with a structured `PlaytimeExcept
 `isRetryable` to decide whether to retry and retain the categorized error for diagnostics.
 
 ```tsx
-import { isPlaytimeException } from 'react-native-adjoe-sdk';
+import { isPlaytimeException } from '@adjoe/react-native-adjoe-sdk';
 
 try {
   const response = await PlaytimeStudio.getCampaigns(campaignOptions);

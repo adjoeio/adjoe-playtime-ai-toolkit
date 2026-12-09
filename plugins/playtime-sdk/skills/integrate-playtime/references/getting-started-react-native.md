@@ -11,14 +11,14 @@ React Native package is a native module that wraps the Android and iOS Playtime 
 
 > **Warning: Expo Go is not supported**
 >
-> `react-native-adjoe-sdk` contains native Android and iOS code and cannot run in Expo
+> `@adjoe/react-native-adjoe-sdk` contains native Android and iOS code and cannot run in Expo
 > Go. For an Expo project, generate the native projects with `npx expo prebuild` and use
 > a [development build](https://docs.expo.dev/develop/development-builds/introduction/)
 > or a production build.
 
 ## Check Requirements
 
-- React Native wrapper version 5.1.5
+- React Native wrapper version 5.1.6
 - React Native 0.76 or later with Android and iOS native projects
 - Node.js and the React Native toolchain configured for both platforms
 - Android API 21+ and targetSdk 35
@@ -28,22 +28,35 @@ React Native package is a native module that wraps the Android and iOS Playtime 
 
 ## Install the React Native Package
 
-Add the v5 React Native bridge to your project's `package.json`:
+Install the v5 React Native bridge from npm:
+
+```bash
+npm install @adjoe/react-native-adjoe-sdk@5.1.6
+yarn add @adjoe/react-native-adjoe-sdk@5.1.6
+```
+
+This adds the package to your project's `package.json`:
 
 ```json
 {
   "dependencies": {
-    "react-native-adjoe-sdk": "https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.5"
+    "@adjoe/react-native-adjoe-sdk": "5.1.6"
   }
 }
 ```
 
-Alternatively, install it with your package manager:
+Import the SDK from the package:
 
-```bash
-npm install --save https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.5
-yarn add https://github.com/adjoeio/adjoe-react-native-sdk#v5.1.5
+```ts
+import Playtime from '@adjoe/react-native-adjoe-sdk';
 ```
+
+> **Note: Installed from GitHub before?**
+>
+> Earlier versions were installed from GitHub as `react-native-adjoe-sdk`. Remove that
+> package with `npm uninstall react-native-adjoe-sdk`, install
+> `@adjoe/react-native-adjoe-sdk`, and change your imports from
+> `'react-native-adjoe-sdk'` to `'@adjoe/react-native-adjoe-sdk'`.
 
 The v5 package requires React Native 0.76 or later and uses React Native autolinking.
 Do not manually link the package unless your project configuration requires it.
@@ -75,7 +88,7 @@ Add the native Android SDK to `android/app/build.gradle` or
 
 ```kotlin
 dependencies {
-    implementation("io.adjoe:adjoe-sdk-android:5.1.5")
+    implementation("io.adjoe:adjoe-sdk-android:5.1.6")
 }
 ```
 
@@ -93,7 +106,7 @@ platform :ios, '14.0'
 
 target 'MyApp' do
   use_frameworks!
-  pod 'PlaytimeSDK', '5.1.5'
+  pod 'PlaytimeSDK', '5.1.6'
 end
 ```
 
@@ -134,10 +147,10 @@ npx expo run:ios
 
 Verify the native setup before continuing:
 
-1. Confirm that `react-native-adjoe-sdk` resolves from JavaScript or TypeScript.
+1. Confirm that `@adjoe/react-native-adjoe-sdk` resolves from JavaScript or TypeScript.
 2. Confirm that Android uses API 21 or later, targets API 35, and resolves
-   `io.adjoe:adjoe-sdk-android:5.1.5`.
-3. Confirm that iOS resolves `PlaytimeSDK` 5.1.5 and opens from the generated
+   `io.adjoe:adjoe-sdk-android:5.1.6`.
+3. Confirm that iOS resolves `PlaytimeSDK` 5.1.6 and opens from the generated
    `.xcworkspace`.
 4. Confirm that the Android build uses only the Android SDK hash and the iOS build uses
    only the iOS SDK hash.

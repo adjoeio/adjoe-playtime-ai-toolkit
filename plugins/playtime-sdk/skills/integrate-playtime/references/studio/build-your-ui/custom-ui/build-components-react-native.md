@@ -16,8 +16,11 @@ campaign—or its Offer API token and app ID—for tracking and actions.
 > response data is absent or empty, and do not recalculate SDK reward values.
 
 ```tsx
-import type { PlaytimeCampaign, PlaytimeRewardAction } from 'react-native-adjoe-sdk';
-import { PlaytimeCampaignStatus } from 'react-native-adjoe-sdk';
+import type {
+  PlaytimeCampaign,
+  PlaytimeRewardAction,
+} from '@adjoe/react-native-adjoe-sdk';
+import { PlaytimeCampaignStatus } from '@adjoe/react-native-adjoe-sdk';
 import { Image, Text, View } from 'react-native';
 ```
 

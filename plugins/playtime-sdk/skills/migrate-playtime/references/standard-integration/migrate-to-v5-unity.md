@@ -57,12 +57,7 @@ Playtime.InitPlaytime(
 
 > **Info**
 >
-> At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
-> even if you have not initialized it yet. It is used to monitor the technical performance
-> of the SDK. It is sent at most once per device per day on app start. It contains no
-> personal data from the device and does not create a Playtime user entity on the backend.
-> **If you do not want this event to be sent before initialization**, add the following to
-> your `AndroidManifest.xml` and `Info.plist`:
+> The Playtime SDK sends a lightweight health-check event to adjoe's servers. On Android, it is sent at app start, even if you have not initialized the SDK yet. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent**, add the following to your `AndroidManifest.xml` and `Info.plist`:
 >
 > Android, inside `<application>` in `Assets/Plugins/Android/AndroidManifest.xml`:
 >
@@ -93,7 +88,7 @@ In v4, placement and user-acquisition values were passed to `ShowCatalogWithOpti
 `SetUAParams` through `PlaytimeOptions` and `PlaytimeParams`. In v5, UA fields move to
 `InitOptions` and placement moves to `CatalogOptions`. v5 also adds a required
 `ExecuteImpressionEvent` call: run it every time the catalog entry point becomes visible,
-before calling `ShowCatalog`.
+and call `ShowCatalog` when the user taps it.
 
 **Before (v4):**
 
@@ -107,11 +102,13 @@ Playtime.ShowCatalogWithOptions(
 **After (v5):**
 
 ```csharp
+// When the catalog entry point becomes visible:
 Playtime.ExecuteImpressionEvent(
     CatalogPlacement.Navbar,
     () => Debug.Log("Impression recorded."),
     error => Debug.Log(error.Message));
 
+// When the user taps the entry point:
 CatalogOptions catalogOptions = new CatalogOptions()
     .SetPlacement(CatalogPlacement.Navbar)
     .SetCategory(AppCategory.GAMING);
@@ -124,13 +121,26 @@ Playtime.ShowCatalog(
 
 `ExecuteImpressionEvent` measures how many users see the catalog entry point and the
 conversion from a placement view to a catalog open. Pass the predefined `CatalogPlacement`
-that describes the entry point, or use `CatalogPlacement.Custom` when none applies. Call it
-before `ShowCatalog` so the local impression record is ready. Analytics delivery stays
-fire-and-forget and does not add network delay. `ShowCatalog` fails with
-`IMPRESSION_NOT_EXECUTED` if no impression call was made within the previous 30 minutes.
-Repeated calls safely refresh the visibility record while duplicate analytics events are
-suppressed. The impression placement and the placement passed to `ShowCatalog` are
-independent and do not need to match.
+that describes the entry point, or use `CatalogPlacement.Custom` when none applies.
+Analytics delivery stays fire-and-forget and does not add network delay. Repeated calls
+safely refresh the visibility record while duplicate analytics events are suppressed. The
+impression placement and the placement passed to `ShowCatalog` are independent and do not
+need to match.
+
+> **Warning: Record the impression when the entry point is shown, not when it is tapped**
+>
+> Call `ExecuteImpressionEvent` when the button, banner or tab that opens the catalog appears on
+> screen. Do not call it in the tap handler right before `ShowCatalog`. Impressions count how many
+> users see the entry point. Recording them on tap makes your placement views equal your catalog
+> opens and hides the real conversion rate.
+
+You do not need to wait for the impression to finish before the user can tap the entry point. If
+the impression has not been recorded yet when you call `ShowCatalog`, the catalog opens with a
+loading screen and shows its content once the impression is recorded.
+
+Each impression stays valid for 30 minutes. Call `ExecuteImpressionEvent` again every time the
+entry point is shown, for example when the user returns to the screen. If no impression was
+recorded in the last 30 minutes and none arrives, `ShowCatalog` fails with `IMPRESSION_NOT_EXECUTED`.
 
 Keep the launch button disabled while the catalog is being presented.
 
@@ -245,16 +255,16 @@ the minimal migration examples.
 Build `InitOptions` with the fluent setters. Only `SetSdkHash` is required for the first
 initialization.
 
-| Setter              | Type                  | Required | Description                                                                                                                                                                                                                                                                      |
-| ------------------- | --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SetSdkHash`        | `string`              | Yes      | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                           |
-| `SetUserId`         | `string`              | No       | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns, and before displaying the Catalog. Generate and persist an ID for anonymous users. |
-| `SetUserProfile`    | `PlaytimeUserProfile` | No       | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                     |
-| `SetExtensions`     | `PlaytimeExtensions`  | No       | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                 |
-| `SetLanguage`       | `string`              | No       | ISO 639-1 language code that overrides the device language for SDK content. When unset, the device locale language is applied.                                                                                                                                                   |
-| `SetUaNetwork`      | `string`              | No       | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                            |
-| `SetUaChannel`      | `string`              | No       | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                       |
-| `SetUaCampaignName` | `string`              | No       | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule.                                                                                                                |
+| Setter              | Type                  | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------- | --------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SetSdkHash`        | `string`              | Yes      | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                                                                                                                                                        |
+| `SetUserId`         | `string`              | No       | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns, and before displaying the Catalog. Generate and persist an ID for anonymous users. Must be a valid UTF-8 string. IDs in other encodings (for example Latin-1) or with invalid characters can cause issues with rewarding users. |
+| `SetUserProfile`    | `PlaytimeUserProfile` | No       | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                                  |
+| `SetExtensions`     | `PlaytimeExtensions`  | No       | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                                                                                                                                              |
+| `SetLanguage`       | `string`              | No       | ISO 639-1 language code that overrides the device language for SDK content. When unset, the device locale language is applied.                                                                                                                                                                                                                                                                                                |
+| `SetUaNetwork`      | `string`              | No       | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                                                                                                                                                         |
+| `SetUaChannel`      | `string`              | No       | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                                                                                                                                                    |
+| `SetUaCampaignName` | `string`              | No       | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule.                                                                                                                                                                                                                                                             |
 
 ### PlaytimeUserProfile fields
 
@@ -288,10 +298,10 @@ See [CatalogPlacement and AppCategory](https://test-docs.adjoe.zone/rewarded-sol
 1. Import the Playtime SDK 5.x.x `.unitypackage` and resolve the native dependencies.
 2. Replace `SetPlaytimeOptions` with `InitPlaytime(InitOptions)`.
 3. Wait for the `InitPlaytime` success callback before calling other SDK methods.
-4. Account for the health-check event sent at app start, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`.
+4. Account for the health-check event, or disable it with `io.adjoe.Playtime.DISABLE_SESSION_START`.
 5. Move UA fields to `InitOptions` and placement to `CatalogOptions`; `PlaytimeParams` and `SetUAParams` are removed.
 6. Set each UA field with its intended first non-null value; later initialization cannot replace it.
-7. Call `ExecuteImpressionEvent` every time the catalog entry point becomes visible, before `ShowCatalog`.
+7. Call `ExecuteImpressionEvent` every time the catalog entry point becomes visible, not when it is tapped.
 8. Replace `ShowCatalogWithOptions` with `ShowCatalog(CatalogOptions)`.
 9. Use the v5 placement values and provide the catalog category.
 10. Replace individual getters with `GetStatus`.

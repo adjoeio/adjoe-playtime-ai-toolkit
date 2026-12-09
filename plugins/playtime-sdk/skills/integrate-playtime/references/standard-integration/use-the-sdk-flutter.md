@@ -11,7 +11,7 @@ catalog. The v5 methods return `Future`s, so call them with `await` and handle e
 > [adjoe Playtime AI Toolkit](https://github.com/adjoeio/adjoe-playtime-ai-toolkit).
 
 Import the SDK entry point and the option and value types from the package. The
-declarations shipped with the `adjoe` package at `v5.1.5` are the source of truth.
+declarations shipped with the `adjoe` package at `v5.1.6` are the source of truth.
 
 ```dart
 import 'package:adjoe/sdk.dart';
@@ -85,17 +85,17 @@ or an ISO 8601 string.
 
 ### InitOptions Parameters
 
-| Parameter        | Type                  | Required | Default       | Description                                                                                                                                                                                                                                                                                      |
-| ---------------- | --------------------- | -------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sdkHash`        | `String`              | Yes      | —             | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                           |
-| `userId`         | `String`              | No       | `null`/`nil`  | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns. It is also required before displaying the Catalog. Generate and persist an ID for anonymous users. |
-| `userProfile`    | `PlaytimeUserProfile` | No       | `null`/`nil`  | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                     |
-| `extensions`     | `PlaytimeExtensions`  | No       | `null`/`nil`  | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                 |
-| `language`       | `String`              | No       | Device locale | ISO 639-1 language code that overrides the device language for SDK content.                                                                                                                                                                                                                      |
-| `uaNetwork`      | `String`              | No       | `null`/`nil`  | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                            |
-| `uaChannel`      | `String`              | No       | `null`/`nil`  | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                       |
-| `uaCampaignName` | `String`              | No       | `null`/`nil`  | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule. v4 `uaSubPublisherCleartext` has no v5 replacement.                                                                            |
-| `country`        | `String`              | No       | `null`/`nil`  | ISO 3166-1 alpha-2 code used to map a user to a reward currency. Use only for multiple cash currencies. The SDK trims and uppercases it. It can be set only once per user and does not override device location.                                                                                 |
+| Parameter        | Type                  | Required | Default       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------- | --------------------- | -------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sdkHash`        | `String`              | Yes      | —             | SDK hash from the adjoe dashboard. It must match this app's package name or bundle ID.                                                                                                                                                                                                                                                                                                                                                        |
+| `userId`         | `String`              | No       | `null`/`nil`  | Stable, persistent, non-PII identifier used for reward attribution. It is not required for the first initialization, but initialize again with it before TOS consent or requesting campaigns. It is also required before displaying the Catalog. Generate and persist an ID for anonymous users. Must be a valid UTF-8 string. IDs in other encodings (for example Latin-1) or with invalid characters can cause issues with rewarding users. |
+| `userProfile`    | `PlaytimeUserProfile` | No       | `null`/`nil`  | Optional targeting information. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `extensions`     | `PlaytimeExtensions`  | No       | `null`/`nil`  | Publisher sub-IDs returned in S2S payout callbacks. See the nested fields below.                                                                                                                                                                                                                                                                                                                                                              |
+| `language`       | `String`              | No       | Device locale | ISO 639-1 language code that overrides the device language for SDK content.                                                                                                                                                                                                                                                                                                                                                                   |
+| `uaNetwork`      | `String`              | No       | `null`/`nil`  | User-acquisition network. The backend accepts the first non-null value for this user and does not allow it to be cleared or replaced.                                                                                                                                                                                                                                                                                                         |
+| `uaChannel`      | `String`              | No       | `null`/`nil`  | User-acquisition channel, such as `video` or `offerwall`. It has the same first-non-null persistence rule.                                                                                                                                                                                                                                                                                                                                    |
+| `uaCampaignName` | `String`              | No       | `null`/`nil`  | User-acquisition campaign name. This replaces v4 `uaSubPublisherEncrypted`; it is sent using that backend field and has the same first-non-null persistence rule. v4 `uaSubPublisherCleartext` has no v5 replacement.                                                                                                                                                                                                                         |
+| `country`        | `String`              | No       | `null`/`nil`  | ISO 3166-1 alpha-2 code used to map a user to a reward currency. Use only for multiple cash currencies. The SDK trims and uppercases it. It can be set only once per user and does not override device location.                                                                                                                                                                                                                              |
 
 ### PlaytimeUserProfile fields
 
@@ -166,25 +166,43 @@ The available values are `READY`, `BLOCKED`, `VPN_DETECTED`, `GEO_MISMATCH`, and
 
 ## Record the Placement Impression
 
-Call `executeImpressionEvent` every time the button or placement that opens the catalog becomes visible. Await it before `showCatalog` so the local impression record is available before the catalog checks it. Analytics delivery remains fire-and-forget, so this does not add network delay.
+Call `executeImpressionEvent` every time the button or placement that opens the catalog becomes visible, for example in `initState` of the widget that shows it or when its route becomes visible again. Analytics delivery is fire-and-forget, so this does not add network delay.
 
 This required step records how many users see the catalog entry point so you can measure conversion from placement views to catalog opens. Pass the predefined `CatalogPlacement` that describes the entry point, or use `CatalogPlacement.custom` when none applies.
 
 ```dart
+// When the catalog entry point becomes visible:
 await Playtime.executeImpressionEvent(CatalogPlacement.navbar);
 ```
 
+> **Warning**
+>
+> Record the impression when the entry point is shown, not when it is tapped
+>
+> Call `executeImpressionEvent` when the button, banner or tab that opens the catalog appears on
+> screen. Do not call it in the tap handler right before `showCatalog`. Impressions count how many
+> users see the entry point. Recording them on tap makes your placement views equal your catalog
+> opens and hides the real conversion rate.
+
+You do not need to wait for the impression to finish before the user can tap the entry point. If
+the impression has not been recorded yet when you call `showCatalog`, the catalog opens with a
+loading screen and shows its content once the impression is recorded.
+
+Each impression stays valid for 30 minutes. Call `executeImpressionEvent` again every time the
+entry point is shown, for example when the user returns to the screen. If no impression was
+recorded in the last 30 minutes and none arrives, `showCatalog` fails.
+
 The call resolves after the impression is recorded locally and does not wait for
-analytics delivery. `showCatalog` fails if `executeImpressionEvent` has not been called
-within the previous 30 minutes. Repeated calls safely refresh the visibility record
+analytics delivery. Repeated calls safely refresh the visibility record
 while duplicate analytics events are suppressed. The placement passed here and the
 placement in `showCatalog` are independent and do not need to match.
 
 ## Show the Catalog
 
-Pass catalog-specific options to `showCatalog`:
+Call `showCatalog` when the user taps the catalog entry point, and pass catalog-specific options:
 
 ```dart
+// In the entry point's onPressed handler:
 await Playtime.showCatalog(CatalogOptions(
   placement: CatalogPlacement.navbar,
   category: AppCategory.gaming,
@@ -286,10 +304,10 @@ See the [Playtime API Reference](https://test-docs.adjoe.zone/rewarded-solutions
    Inspect `details.campaignsState` when campaigns are unavailable.
 7.
 
-   Record an impression every time the catalog entry point becomes visible.
+   Record an impression every time the catalog entry point becomes visible, not when it is tapped.
 8.
 
-   Await the local impression before opening the catalog.
+   Call `showCatalog` from the tap handler of the entry point.
 9.
 
    Pass only presentation fields in the catalog options.
@@ -304,14 +322,9 @@ See the [Playtime API Reference](https://test-docs.adjoe.zone/rewarded-solutions
     Test initialization, status, impression refresh, catalog presentation, and errors on
     physical Android and iOS devices.
 
-## Health-check event at app start (Optional)
+## Health-check event (Optional)
 
-At app start, the Playtime SDK sends a lightweight health-check event to adjoe's servers,
-even if you have not initialized it yet. It is used to monitor the technical performance
-of the SDK. It is sent at most once per device per day on app start. It contains no
-personal data from the device and does not create a Playtime user entity on the backend.
-**If you do not want this event to be sent before initialization**, add the following to
-your `AndroidManifest.xml` and `Info.plist`:
+The Playtime SDK sends a lightweight health-check event to adjoe's servers. On Android, it is sent at app start, even if you have not initialized the SDK yet. It is used to monitor the technical performance of the SDK. It is sent at most once per device per day. It contains no personal data from the device and does not create a Playtime user entity on the backend. **If you do not want this event to be sent**, add the following to your `AndroidManifest.xml` and `Info.plist`:
 
 Android, inside `<application>` in `android/app/src/main/AndroidManifest.xml`:
 

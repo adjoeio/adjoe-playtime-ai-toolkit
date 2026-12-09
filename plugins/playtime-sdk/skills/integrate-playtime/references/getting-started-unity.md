@@ -15,7 +15,7 @@ package wraps the Android and iOS Playtime SDKs.
 
 *
 
-  Unity wrapper version 5.1.5
+  Unity wrapper version 5.1.6
 *
 
   A Unity project that can create Android and iOS player builds
@@ -34,13 +34,13 @@ package wraps the Android and iOS Playtime SDKs.
 
 ## Obtain the Unity Package
 
-Download the Playtime SDK 5.1.5 `.unitypackage`:
+Download the Playtime SDK 5.1.6 `.unitypackage`:
 
 47KB
 
-adjoe_sdk_android_unity_5.1.5_psr.unitypackage
+adjoe_sdk_android_unity_5.1.6_psr.unitypackage
 
-[Download](https://releases.adjoe.io/files/playtime/unity/5.1.5/adjoe_sdk_android_unity_5.1.5_psr.unitypackage)[Open](https://releases.adjoe.io/files/playtime/unity/5.1.5/adjoe_sdk_android_unity_5.1.5_psr.unitypackage)
+[Download](https://releases.adjoe.io/files/playtime/unity/5.1.6/adjoe_sdk_android_unity_5.1.6_psr.unitypackage)[Open](https://releases.adjoe.io/files/playtime/unity/5.1.6/adjoe_sdk_android_unity_5.1.6_psr.unitypackage)
 
 ## Import the Package
 
@@ -81,13 +81,13 @@ dependencyResolutionManagement {
 ```
 
 The Unity package resolves the native Android SDK through the External Dependency
-Manager. Confirm that it resolves `io.adjoe:adjoe-sdk-android:5.1.5`. If your exported
+Manager. Confirm that it resolves `io.adjoe:adjoe-sdk-android:5.1.6`. If your exported
 project needs an explicit dependency, add it to the app module dependencies in the active
 main Gradle template:
 
 ```gradle
 dependencies {
-    implementation "io.adjoe:adjoe-sdk-android:5.1.5"
+    implementation "io.adjoe:adjoe-sdk-android:5.1.6"
 }
 ```
 
@@ -97,13 +97,13 @@ dashboard.
 ## Configure iOS
 
 Set the iOS target version to 14.0 or later in **Player Settings**, then export the Xcode
-project. The Unity 5.1.5 package uses `PlaytimeSDK` 5.1.5. In the exported project's
+project. The Unity 5.1.6 package uses `PlaytimeSDK` 5.1.6. In the exported project's
 `Podfile`, make sure the adjoe spec source and native dependency are present:
 
 ```ruby
 source 'https://github.com/adjoeio/PlaytimeSpecExternal.git'
 
-pod 'PlaytimeSDK', '5.1.5'
+pod 'PlaytimeSDK', '5.1.6'
 ```
 
 Install the native dependency and open the generated workspace:
@@ -150,7 +150,7 @@ xcodebuild -workspace Unity-iPhone.xcworkspace \
 ```
 
 Confirm that `io.adjoe.sdk` resolves in C#, Android includes
-`io.adjoe:adjoe-sdk-android:5.1.5`, iOS includes `PlaytimeSDK` 5.1.5, and App Attest
+`io.adjoe:adjoe-sdk-android:5.1.6`, iOS includes `PlaytimeSDK` 5.1.6, and App Attest
 authenticates on a physical iOS device.
 
 Next, continue to [Use the SDK](https://test-docs.adjoe.zone/rewarded-solutions/sdks/standard-integration/use-the-sdk-unity/).
